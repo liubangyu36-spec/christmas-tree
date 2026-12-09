@@ -931,15 +931,15 @@
             sparkColors: ['#ffe696', '#ffaddb', '#ffffff', '#ffd07d']
           },
           colors: [
-            [1.00, 0.94, 0.98], // 0: luminous snow-frosted pearl-pink pine rim & highlight
-            [1.00, 0.74, 0.91], // 1: radiant sakura blush pine bough
-            [0.96, 0.56, 0.81], // 2: glowing rose-orchid inner foliage
-            [1.00, 0.89, 0.50], // 3: radiant champagne gold garland, baubles & apex curl
-            [1.00, 0.89, 0.50], // 4: lush liquid-gold ripple floor
-            [0.98, 0.74, 0.90], // 5: glowing sakura-pink floor arcs
-            [1.00, 0.99, 0.97], // 6: crisp diamond pearl fairy glints
-            [0.92, 0.65, 0.40], // 7: warm glowing cedar-amber tree trunk
-            [0.78, 0.42, 0.64]  // 8: rich rose-plum under-tier glow
+            [1.00, 0.96, 0.99], // 0: luminous snow-frosted pearl-pink pine rim & highlight
+            [1.00, 0.78, 0.92], // 1: radiant sakura blush pine bough
+            [1.00, 0.64, 0.86], // 2: glowing rose-pink inner foliage
+            [1.00, 0.92, 0.58], // 3: radiant champagne gold garland, baubles & apex curl
+            [1.00, 0.91, 0.56], // 4: lush liquid-gold ripple floor
+            [1.00, 0.78, 0.92], // 5: glowing sakura-pink floor arcs
+            [1.00, 1.00, 0.98], // 6: crisp diamond pearl fairy glints
+            [0.98, 0.74, 0.48], // 7: warm glowing cedar-amber tree trunk
+            [0.92, 0.56, 0.78]  // 8: luminous rose-pink under-tier glow
           ]
         },
         emeraldgold: {
@@ -1738,21 +1738,23 @@
             }
 
             float isFloor = step(1.5, groupKind);
-            float treePersp = (8.10 / viewZ) * mix(1.0, uSizeBoost, 0.72);
+            float treePersp = (8.10 / viewZ) * mix(1.0, uSizeBoost, 0.78);
             float floorPersp = (8.10 / (pow(viewZ, 0.78) * pow(6.60, 0.22))) * uSizeBoost;
             float perspScale = mix(treePersp, floorPersp, isFloor);
-            gl_PointSize = clamp(size * perspScale * uDpr * (1.0 + waveBoost * 0.35 + revealGoldMix * 0.30), mix(max(0.95 * uDpr, 1.1), max(1.20 * uDpr, 1.4), isFloor), uMaxPt);
+            float minPt = mix(max(1.12 * uDpr, 1.20), max(1.28 * uDpr, 1.40), isFloor);
+            gl_PointSize = clamp(size * perspScale * uDpr * (1.0 + waveBoost * 0.35 + revealGoldMix * 0.30), minPt, uMaxPt);
 
-            vec3 col = mix(pickColor(role), vec3(1.0, 0.91, 0.62), revealGoldMix);
-            col = mix(col, vec3(1.0, 0.95, 0.86), waveBoost * 0.32);
-            float treeShade = (groupKind < 1.5) ? (smoothstep(-1.7, 1.35, rz) * 0.60 + 0.36) : 1.0;
-            float coreTame = (groupKind < 1.5) ? (1.0 - 0.28 * smoothstep(0.18, 0.88, normH) * smoothstep(0.95, 0.0, length(p.xz))) : 1.0;
-            float depthFade = clamp(1.32 - viewZ * 0.022, 0.48, 1.16);
-            float zoomLift = mix(1.0, clamp(uCamDist / 6.60, 1.0, 1.42), isFloor);
-            float boost = uBrightBoost * mix(1.0, 1.18, isFloor);
+            vec3 col = mix(pickColor(role), vec3(1.0, 0.92, 0.65), revealGoldMix);
+            col = mix(col, vec3(1.0, 0.96, 0.88), waveBoost * 0.32);
+            float treeShade = (groupKind < 1.5) ? (smoothstep(-1.7, 1.35, rz) * 0.44 + 0.54) : 1.0;
+            float coreTame = (groupKind < 1.5) ? (1.0 - 0.22 * smoothstep(0.18, 0.88, normH) * smoothstep(0.95, 0.0, length(p.xz))) : 1.0;
+            float depthFade = clamp(1.32 - viewZ * 0.019, 0.55, 1.16);
+            float zoomLift = mix(clamp(uCamDist / 6.60, 1.0, 1.10), clamp(uCamDist / 6.60, 1.0, 1.42), isFloor);
+            float dprGain = mix(1.0, 1.20, clamp(uDpr - 1.0, 0.0, 1.0));
+            float boost = uBrightBoost * dprGain * mix(1.0, 1.12, isFloor);
             float rawA = baseAlpha * tw * depthFade * treeShade * coreTame * boost * zoomLift;
             vColor = col;
-            vAlpha = clamp((rawA / (1.0 + rawA * 0.35) + waveBoost * 0.20) * revealAlpha, 0.0, 0.88);
+            vAlpha = clamp((rawA / (1.0 + rawA * 0.26) + waveBoost * 0.20) * revealAlpha, 0.0, 0.90);
             vShape = shape;
           }
         `;
@@ -1768,17 +1770,17 @@
             float mask = 0.0;
             vec3 finalCol = vColor;
             if (vShape > 0.5) {
-              float core = smoothstep(0.42, 0.04, d);
-              float halo = exp(-d * 4.4) * 0.52;
-              float spikeH = exp(-abs(uv.y) * 26.0) * exp(-abs(uv.x) * 5.6);
-              float spikeV = exp(-abs(uv.x) * 26.0) * exp(-abs(uv.y) * 5.6);
-              mask = clamp(core * 0.80 + halo + (spikeH + spikeV) * 0.58, 0.0, 1.0);
-              finalCol = mix(vColor, vec3(1.0), core * 0.62);
+              float core = smoothstep(0.44, 0.04, d);
+              float halo = exp(-d * 4.2) * 0.54;
+              float spikeH = exp(-abs(uv.y) * 25.0) * exp(-abs(uv.x) * 5.4);
+              float spikeV = exp(-abs(uv.x) * 25.0) * exp(-abs(uv.y) * 5.4);
+              mask = clamp(core * 0.82 + halo + (spikeH + spikeV) * 0.58, 0.0, 1.0);
+              finalCol = mix(vColor, vec3(1.0), core * 0.60);
             } else {
-              float core = smoothstep(0.50, 0.10, d);
-              float tight = exp(-d * 5.2);
-              mask = clamp(core * 0.64 + tight * 0.54, 0.0, 1.0);
-              finalCol = mix(vColor, vec3(1.0, 0.96, 0.98), tight * 0.14);
+              float core = smoothstep(0.50, 0.14, d);
+              float tight = exp(-d * 4.2);
+              mask = clamp(core * 0.70 + tight * 0.44, 0.0, 1.0);
+              finalCol = mix(vColor, vec3(1.0, 0.95, 0.98), tight * 0.12);
             }
             gl_FragColor = vec4(finalCol, vAlpha * mask);
           }
@@ -4595,10 +4597,10 @@
       function getShareBaseUrl() {
         const custom = shareBaseInput.value.trim();
         if (custom && /^https?:\/\//i.test(custom)) return custom.split('?')[0].split('#')[0];
-        if (/^https?:$/i.test(window.location.protocol)) {
+        if (isPublicHttp) {
           return window.location.origin + window.location.pathname;
         }
-        return 'https://christmas-tree.example/';
+        return 'https://liubangyu36-spec.github.io/christmas-tree/';
       }
 
       function buildShareUrl() {
@@ -5191,8 +5193,8 @@
           gl.uniform2f(glState.uPan, panX, panY);
           const isPortrait = width < height;
           const isMobileScreen = width <= 540 || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && Math.max(width, height) <= 1024);
-          gl.uniform1f(glState.uSizeBoost, isMobileScreen ? (isPortrait ? 1.18 : 1.12) : 1.04);
-          gl.uniform1f(glState.uBrightBoost, isMobileScreen ? (isPortrait ? 1.38 : 1.28) : 1.14);
+          gl.uniform1f(glState.uSizeBoost, isMobileScreen ? (isPortrait ? 1.20 : 1.14) : 1.04);
+          gl.uniform1f(glState.uBrightBoost, isMobileScreen ? (isPortrait ? 1.42 : 1.30) : 1.14);
           gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
           fxCtx.clearRect(0, 0, width, height);
         } else {
