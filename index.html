@@ -690,9 +690,145 @@
       font-variant-numeric: tabular-nums;
     }
     #zoom-pct:hover { color: #ffe28a; }
+    #btn-bright-pop { position: relative; }
+    #btn-bright-pop .auto-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffe28a, #f8b4d9);
+      color: #1b0d16;
+      font-size: 7px;
+      font-weight: 800;
+      line-height: 10px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 0 6px rgba(255, 224, 148, 0.7);
+    }
+    #btn-bright-pop.bright-auto-on .auto-badge { display: block; }
+    #bright-popover {
+      position: absolute;
+      right: 54px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      width: 220px;
+      max-width: calc(100vw - 68px);
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(18, 10, 24, 0.90);
+      border: 1px solid rgba(255, 214, 236, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56);
+      color: #fdf2f8;
+      user-select: none;
+    }
+    #bright-popover.hidden { display: none; }
+    .bright-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .bright-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffe6f3;
+    }
+    .bright-status {
+      font-size: 10px;
+      font-weight: 600;
+      color: #ffe29a;
+      background: rgba(255, 224, 148, 0.14);
+      border: 1px solid rgba(255, 224, 148, 0.30);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bright-chips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+    .bright-chip {
+      padding: 5px 2px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 214, 236, 0.20);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 236, 246, 0.84);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .bright-chip:hover { background: rgba(255, 214, 236, 0.16); color: #ffffff; }
+    .bright-chip.active {
+      background: linear-gradient(135deg, rgba(248, 180, 217, 0.34), rgba(245, 201, 110, 0.34));
+      border-color: rgba(255, 224, 152, 0.78);
+      color: #fffaf2;
+      font-weight: 600;
+    }
+    .bright-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #bright-slider {
+      flex: 1 1 auto;
+      min-width: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(248, 180, 217, 0.35), #ffe28a);
+      outline: none;
+      cursor: pointer;
+    }
+    #bright-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 35%, #fffef8, #f6c76b);
+      border: 1.5px solid #fff8ea;
+      box-shadow: 0 0 8px rgba(255, 224, 148, 0.8);
+      cursor: pointer;
+    }
+    #bright-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 35%, #fffef8, #f6c76b);
+      border: 1.5px solid #fff8ea;
+      box-shadow: 0 0 8px rgba(255, 224, 148, 0.8);
+      cursor: pointer;
+    }
+    #bright-pct {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(255, 236, 246, 0.88);
+      width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .bright-note {
+      margin-top: 6px;
+      font-size: 10px;
+      line-height: 1.35;
+      color: rgba(248, 224, 240, 0.68);
+    }
     @media (max-width: 520px) {
       #zoom-dock { right: 8px; padding: 6px 4px; gap: 5px; }
-      #zoom-track { height: 82px; }
+      #zoom-track { height: 78px; }
+      #bright-popover { right: 48px; width: 212px; }
     }
   </style>
 </head>
@@ -700,7 +836,7 @@
   <main id="stage-wrap">
     <canvas id="gl-canvas" aria-label="粉金星河3D粒子圣诞树"></canvas>
     <canvas id="fx-canvas"></canvas>
-    <div id="zoom-dock" aria-label="画面缩放与平移控制" title="拖拽滑块或使用滚轮/双指缩放整个画面">
+    <div id="zoom-dock" aria-label="画面缩放、平移与亮度控制" title="拖拽滑块或使用滚轮/双指缩放整个画面">
       <button id="btn-zoom-in" type="button" class="zoom-step-btn" aria-label="放大">+</button>
       <div id="zoom-track" role="slider" aria-label="画面缩放比例" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" tabindex="0">
         <div class="zoom-rail"><div id="zoom-fill"></div></div>
@@ -713,6 +849,30 @@
           <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>
         </svg>
       </button>
+      <button id="btn-bright-pop" type="button" class="zoom-step-btn bright-auto-on" aria-label="亮度调节" aria-expanded="false" title="智能自动亮度（点击调节自动/柔和/标准/璀璨或拖拽亮度条）">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
+        </svg>
+        <span class="auto-badge" aria-hidden="true">A</span>
+      </button>
+    </div>
+    <div id="bright-popover" class="hidden" role="dialog" aria-label="星尘亮度调节">
+      <div class="bright-head">
+        <span class="bright-title">星尘亮度</span>
+        <span id="bright-status" class="bright-status">自动 · 智能稳光</span>
+      </div>
+      <div class="bright-chips" role="group" aria-label="亮度模式">
+        <button type="button" class="bright-chip active" data-bright-mode="auto">自动</button>
+        <button type="button" class="bright-chip" data-bright-mode="soft">柔和</button>
+        <button type="button" class="bright-chip" data-bright-mode="std">标准</button>
+        <button type="button" class="bright-chip" data-bright-mode="vivid">璀璨</button>
+      </div>
+      <div class="bright-slider-row">
+        <input id="bright-slider" type="range" min="60" max="160" step="2" value="100" aria-label="微调星尘亮度" />
+        <span id="bright-pct">100%</span>
+      </div>
+      <div id="bright-note" class="bright-note">按高分屏密度、缩放倍率与昼夜自动稳光</div>
     </div>
   </main>
 
@@ -3934,6 +4094,135 @@
         });
       }
 
+      // ---------- Smart Auto Brightness + Manual Override Popover ----------
+      const BRIGHT_STORAGE_KEY = 'xmas_tree_bright_v1';
+      const BRIGHT_PRESETS = { soft: 0.78, std: 1.00, vivid: 1.32 };
+      const btnBrightPop = document.getElementById('btn-bright-pop');
+      const brightPopover = document.getElementById('bright-popover');
+      const brightStatusEl = document.getElementById('bright-status');
+      const brightSlider = document.getElementById('bright-slider');
+      const brightPctEl = document.getElementById('bright-pct');
+      const brightNoteEl = document.getElementById('bright-note');
+      const brightChips = document.querySelectorAll('.bright-chip');
+
+      let brightMode = 'auto'; // 'auto' | 'soft' | 'std' | 'vivid' | 'manual'
+      let brightManualScale = 1.00;
+      let curBrightFactor = 1.00;
+      let lastBrightUiSync = 0;
+      const lightSchemeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+      let prefersLightScheme = !!(lightSchemeMq && lightSchemeMq.matches);
+      if (lightSchemeMq) {
+        const onScheme = (ev) => { prefersLightScheme = !!ev.matches; updateBrightPopoverUI(true); };
+        if (lightSchemeMq.addEventListener) lightSchemeMq.addEventListener('change', onScheme);
+        else if (lightSchemeMq.addListener) lightSchemeMq.addListener(onScheme);
+      }
+
+      try {
+        const savedBright = JSON.parse(localStorage.getItem(BRIGHT_STORAGE_KEY) || 'null');
+        if (savedBright && typeof savedBright === 'object') {
+          if (['auto', 'soft', 'std', 'vivid', 'manual'].includes(savedBright.mode)) brightMode = savedBright.mode;
+          if (typeof savedBright.scale === 'number' && isFinite(savedBright.scale)) {
+            brightManualScale = Math.max(0.60, Math.min(1.60, savedBright.scale));
+          }
+        }
+      } catch (_) {}
+
+      function saveBrightPref() {
+        try { localStorage.setItem(BRIGHT_STORAGE_KEY, JSON.stringify({ mode: brightMode, scale: brightManualScale })); } catch (_) {}
+      }
+
+      function computeTargetBrightness() {
+        const zoomRatio = camDist / DEFAULT_CAM_DIST;
+        const hour = new Date().getHours();
+        const isDaytime = hour >= 7 && hour < 19;
+        const isLateNight = hour >= 22 || hour < 6;
+        const retina3x = (window.devicePixelRatio || 1) >= 2.5 ? 1.06 : 1.00;
+
+        if (brightMode === 'auto') {
+          const zoomAgc = zoomRatio >= 1.0
+            ? (1.0 + Math.min(1.0, zoomRatio - 1.0) * 0.14)
+            : (1.0 - Math.min(0.5, 1.0 - zoomRatio) * 0.28);
+          const ambientAgc = (prefersLightScheme || isDaytime) ? 1.08 : (isLateNight ? 0.94 : 1.00);
+          const factor = Math.max(0.55, Math.min(1.85, zoomAgc * ambientAgc * retina3x));
+          let reason = '自动 · 智能稳光';
+          if (zoomRatio > 1.25) reason = '自动 · 远景补光';
+          else if (zoomRatio < 0.80) reason = '自动 · 近景防眩';
+          else if (prefersLightScheme || isDaytime) reason = '自动 · 日间增亮';
+          else if (isLateNight) reason = '自动 · 夜间柔光';
+          return { factor, reason, note: '按高分屏密度、缩放倍率与昼夜自动稳光' };
+        }
+
+        const baseScale = BRIGHT_PRESETS[brightMode] || brightManualScale;
+        const zoomSoft = zoomRatio >= 1.0
+          ? (1.0 + Math.min(1.0, zoomRatio - 1.0) * 0.06)
+          : (1.0 - Math.min(0.5, 1.0 - zoomRatio) * 0.14);
+        const factor = Math.max(0.50, Math.min(1.85, baseScale * zoomSoft));
+        const modeTitle = brightMode === 'soft' ? '柔和' : (brightMode === 'std' ? '标准' : (brightMode === 'vivid' ? '璀璨' : '手动'));
+        return { factor, reason: `${modeTitle} · ${Math.round(baseScale * 100)}%`, note: '点击「自动」可恢复按屏幕与缩放智能稳光' };
+      }
+
+      function updateBrightPopoverUI(force) {
+        if (!btnBrightPop || !brightPopover) return;
+        const isAuto = brightMode === 'auto';
+        const isOpen = !brightPopover.classList.contains('hidden');
+        btnBrightPop.classList.toggle('bright-auto-on', isAuto);
+        btnBrightPop.classList.toggle('active', isOpen);
+        btnBrightPop.setAttribute('aria-expanded', String(isOpen));
+        brightChips.forEach((chip) => {
+          const active = chip.dataset.brightMode === brightMode;
+          chip.classList.toggle('active', active);
+          chip.setAttribute('aria-pressed', String(active));
+        });
+        if (!isOpen && !force) return;
+        const info = computeTargetBrightness();
+        const displayPct = Math.round((isAuto ? curBrightFactor : (BRIGHT_PRESETS[brightMode] || brightManualScale)) * 100);
+        const clampedSlider = Math.max(60, Math.min(160, displayPct));
+        if (brightSlider && document.activeElement !== brightSlider) brightSlider.value = String(clampedSlider);
+        if (brightPctEl) brightPctEl.textContent = `${displayPct}%`;
+        if (brightStatusEl) brightStatusEl.textContent = info.reason;
+        if (brightNoteEl) brightNoteEl.textContent = info.note;
+      }
+
+      curBrightFactor = computeTargetBrightness().factor;
+      updateBrightPopoverUI(true);
+
+      if (btnBrightPop && brightPopover) {
+        btnBrightPop.addEventListener('click', (e) => {
+          e.stopPropagation();
+          brightPopover.classList.toggle('hidden');
+          updateBrightPopoverUI(true);
+        });
+        brightPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+        brightPopover.addEventListener('click', (e) => e.stopPropagation());
+        brightChips.forEach((chip) => {
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const m = chip.dataset.brightMode;
+            brightMode = m;
+            if (BRIGHT_PRESETS[m]) brightManualScale = BRIGHT_PRESETS[m];
+            saveBrightPref();
+            updateBrightPopoverUI(true);
+            const labelMap = { auto: '已开启智能自动亮度', soft: '已切换为柔和星尘亮度', std: '已切换为标准星尘亮度', vivid: '已切换为璀璨高亮模式' };
+            showToast(labelMap[m] || '已更新亮度');
+          });
+        });
+        if (brightSlider) {
+          brightSlider.addEventListener('input', () => {
+            brightMode = 'manual';
+            brightManualScale = Math.max(0.60, Math.min(1.60, Number(brightSlider.value) / 100));
+            saveBrightPref();
+            updateBrightPopoverUI(true);
+          });
+        }
+        document.addEventListener('pointerdown', (e) => {
+          if (brightPopover.classList.contains('hidden')) return;
+          if (!brightPopover.contains(e.target) && !btnBrightPop.contains(e.target)) {
+            brightPopover.classList.add('hidden');
+            updateBrightPopoverUI(false);
+          }
+        });
+      }
+
       function resize() {
         const rect = stageWrap.getBoundingClientRect();
         width = Math.max(200, rect.width);
@@ -4964,7 +5253,7 @@
           photos: customPhotos
         };
         const clone = document.documentElement.cloneNode(true);
-        ['share-modal', 'photo-modal', 'photo-lightbox', 'greeting-bar'].forEach((id) => {
+        ['share-modal', 'photo-modal', 'photo-lightbox', 'greeting-bar', 'bright-popover'].forEach((id) => {
           const el = clone.querySelector('#' + id);
           if (el) el.classList.add('hidden');
         });
@@ -5193,8 +5482,15 @@
           gl.uniform2f(glState.uPan, panX, panY);
           const isPortrait = width < height;
           const isMobileScreen = width <= 540 || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && Math.max(width, height) <= 1024);
-          gl.uniform1f(glState.uSizeBoost, isMobileScreen ? (isPortrait ? 1.20 : 1.14) : 1.04);
-          gl.uniform1f(glState.uBrightBoost, isMobileScreen ? (isPortrait ? 1.42 : 1.30) : 1.14);
+          const bTarget = computeTargetBrightness().factor;
+          curBrightFactor += (bTarget - curBrightFactor) * Math.min(1, dt * 6.5);
+          if (brightPopover && !brightPopover.classList.contains('hidden') && (now - lastBrightUiSync > 100)) {
+            lastBrightUiSync = now;
+            updateBrightPopoverUI(false);
+          }
+          const brightSizeScale = Math.max(0.92, Math.min(1.10, 1.0 + (curBrightFactor - 1.0) * 0.14));
+          gl.uniform1f(glState.uSizeBoost, (isMobileScreen ? (isPortrait ? 1.20 : 1.14) : 1.04) * brightSizeScale);
+          gl.uniform1f(glState.uBrightBoost, (isMobileScreen ? (isPortrait ? 1.42 : 1.30) : 1.14) * curBrightFactor);
           gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
           fxCtx.clearRect(0, 0, width, height);
         } else {
