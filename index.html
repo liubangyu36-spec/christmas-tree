@@ -267,6 +267,12 @@
       margin-top: 8px;
     }
     #btn-share-photo-file[hidden] { display: none; }
+    .image-save-note {
+      margin: 6px 0 0;
+      color: inherit;
+      text-align: center;
+      font-size: 12px;
+    }
 
     .poster-frame {
       width: min(232px, 100%, 48vh);
@@ -930,6 +936,7 @@
       </div>
       <div id="lightbox-caption"></div>
       <button id="btn-lb-save" type="button" class="lb-nav-btn">保存图片</button>
+      <p id="photo-save-note" class="image-save-note" role="status" hidden></p>
       <div class="lightbox-footer">
         <button id="btn-lb-prev" type="button" class="lb-nav-btn">&lsaquo; 上一个</button>
         <button id="btn-lb-upload" type="button" class="lb-nav-btn">换上我的照片</button>
@@ -953,6 +960,7 @@
         <button id="btn-save-poster" type="button" class="pill-btn">保存微信二维码</button>
       </div>
       <button id="btn-share-photo-file" type="button" class="pill-btn" hidden>分享含照片的贺卡文件</button>
+      <p id="poster-save-note" class="image-save-note" role="status" hidden></p>
     </div>
   </div>
 
@@ -5067,6 +5075,7 @@
       const lightboxImg = document.getElementById('lightbox-img');
       const lightboxCaption = document.getElementById('lightbox-caption');
       const btnLbSave = document.getElementById('btn-lb-save');
+      const photoSaveNote = document.getElementById('photo-save-note');
       const btnLbPrev = document.getElementById('btn-lb-prev');
       const btnLbNext = document.getElementById('btn-lb-next');
       const btnLbUpload = document.getElementById('btn-lb-upload');
@@ -5220,6 +5229,7 @@
         const p = treePhotos[lightboxIdx];
         const ornName = ORNAMENT_TYPES[lightboxIdx % 3];
         lightboxBadge.textContent = `粒子${ornName}礼物 ${lightboxIdx + 1} / ${treePhotos.length}`;
+        photoSaveNote.hidden = true;
         lightboxImg.src = p.dataUrl;
         lightboxCaption.textContent = p.caption || `圣诞回忆 ${lightboxIdx + 1}/${treePhotos.length}`;
         const multi = treePhotos.length > 1;
@@ -5295,7 +5305,7 @@
       });
 
       btnLbClose.addEventListener('click', closePhotoLightbox);
-      btnLbSave.addEventListener('click', () => saveDisplayedImage(lightboxImg, `圣诞树照片-${lightboxIdx + 1}`));
+      btnLbSave.addEventListener('click', () => saveDisplayedImage(lightboxImg, `圣诞树照片-${lightboxIdx + 1}`, photoSaveNote));
       photoLightbox.addEventListener('click', (e) => { if (e.target === photoLightbox) closePhotoLightbox(); });
       photoLightbox.addEventListener('pointerdown', (e) => e.stopPropagation());
       btnLbPrev.addEventListener('click', () => { playPhotoOpenSfx(); showLightboxAt(lightboxIdx - 1); });
@@ -5378,6 +5388,7 @@
       const sharePosterImg = document.getElementById('share-poster-img');
       const btnCopyLink = document.getElementById('btn-copy-link');
       const btnSavePoster = document.getElementById('btn-save-poster');
+      const posterSaveNote = document.getElementById('poster-save-note');
       const btnSharePhotoFile = document.getElementById('btn-share-photo-file');
       const btnExportHtml = document.getElementById('btn-export-html');
 
@@ -5809,6 +5820,7 @@
         clone.querySelector('#btn-share-photo-file').disabled = false;
         clone.querySelector('#btn-share-photo-file').hidden = true;
         clone.querySelector('#lightbox-img').removeAttribute('src');
+        clone.querySelectorAll('.image-save-note').forEach((note) => { note.hidden = true; });
         clone.querySelector('#open-gift').hidden = true;
         setToolsButtonState(clone.querySelector('#btn-toggle-tools'), false);
         ['gl-canvas', 'fx-canvas'].forEach((id) => {
@@ -5831,6 +5843,7 @@
         shareLink = buildShareUrl();
         renderSharePoster(shareLink);
         btnSharePhotoFile.hidden = !treePhotos.some((photo) => !photo.isSample);
+        posterSaveNote.hidden = true;
         shareModal.classList.remove('hidden');
         btnCopyLink.focus();
       }
@@ -5902,7 +5915,7 @@
         }
       }
 
-      async function saveDisplayedImage(image, name) {
+      async function saveDisplayedImage(image, name, note) {
         const url = image.currentSrc || image.src;
         const type = /^data:(image[/](png|jpeg|webp|gif));base64,/.exec(url);
         if (!type) {
@@ -5910,19 +5923,20 @@
           return;
         }
         const filename = name + '.' + (type[2] === 'jpeg' ? 'jpg' : type[2]);
+        const bytes = Uint8Array.from(atob(url.slice(type[0].length)), (char) => char.charCodeAt(0));
         const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
         if (navigator.maxTouchPoints > 0 && navigator.canShare && typeof File === 'function') {
-          const bytes = Uint8Array.from(atob(url.slice(type[0].length)), (char) => char.charCodeAt(0));
           if (await shareFileIfSupported(new File([bytes], filename, { type: type[1] }))) return;
         }
-        if (inWeChat) {
-          showToast('长按当前图片，选择「保存图片」');
-          return;
-        }
-        downloadFile(url, filename);
+        note.hidden = false;
+        note.textContent = inWeChat ? '长按上方图片，选择「保存图片」' : '也可以长按或右键单击图片保存';
+        if (inWeChat) return;
+        const imageUrl = URL.createObjectURL(new Blob([bytes], { type: type[1] }));
+        downloadFile(imageUrl, filename);
+        setTimeout(() => URL.revokeObjectURL(imageUrl), 30000);
       }
 
-      btnSavePoster.addEventListener('click', () => saveDisplayedImage(sharePosterImg, '圣诞树微信二维码'));
+      btnSavePoster.addEventListener('click', () => saveDisplayedImage(sharePosterImg, '圣诞树微信二维码', posterSaveNote));
 
       async function exportTreeFile(trigger, sendPhotos = false) {
         trigger.disabled = true;
