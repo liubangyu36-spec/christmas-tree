@@ -6,4 +6,4 @@ compatibility_date = "2026-01-01"
 # 创建完成后将返回的 id 填到下方：
 [[kv_namespaces]]
 binding = "XMAS_CARDS"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "90c29fc88ea94b6491d21c58e09f910d"

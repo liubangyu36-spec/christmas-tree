@@ -1113,9 +1113,8 @@
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
       }
-      // 方案② 云端存照片分享接口地址（部署仓库内 cloud-share-worker/ 后填入，如 'https://xmas-share.你的子域.workers.dev'）
-      // 留空时默认用方案①网址参数同步祝福语、署名、配色和飘雪；填入后点「分享」自动将自定义照片上传云端生成短链接。
-      const CLOUD_SHARE_API = '';
+      // 方案② 云端存照片分享接口地址（已部署到 Cloudflare Workers + KV）
+      const CLOUD_SHARE_API = 'https://christmas-tree-cloud-share.liubangyu36-xmas.workers.dev';
       const initialCloudCardId = (params.get('id') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
 
       function encodeSharePayload(msg, from, themeKey, clean, snowOn) {
