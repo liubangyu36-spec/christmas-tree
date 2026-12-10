@@ -562,6 +562,26 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    #firework-photo-status {
+      position: fixed;
+      z-index: 24;
+      left: 50%;
+      bottom: max(76px, calc(env(safe-area-inset-bottom) + 60px));
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 28px);
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 216, 152, 0.45);
+      border-radius: 16px;
+      background: rgba(24, 14, 30, 0.94);
+      color: #fff6eb;
+      text-align: center;
+      font-size: 13px;
+    }
+    #firework-photo-message { margin: 4px 0; }
+    #firework-photo-retry { margin-top: 4px; }
+    #firework-photo-status[hidden], #firework-photo-retry[hidden] { display: none; }
+
     .scene-actions {
       position: fixed;
       top: max(46px, calc(env(safe-area-inset-top) + 12px));
@@ -875,6 +895,10 @@
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
+    <div id="firework-photo-status" hidden>
+      <p id="firework-photo-message" role="status"></p>
+      <button id="firework-photo-retry" type="button" class="pill-btn" hidden>重试加载照片</button>
+    </div>
     <div class="scene-actions">
       <button id="music-toggle" type="button" class="pill-btn">播放音乐</button>
       <button id="btn-make-mine" type="button" class="pill-btn" title="一键清空当前照片、祝福语和名字，重新制作你的专属圣诞树">做我的树</button>
@@ -1195,6 +1219,8 @@
       // 方案② 云端存照片分享接口地址（已部署到 Cloudflare Workers + KV）
       const CLOUD_SHARE_API = 'https://christmas-tree-cloud-share.liubangyu36-xmas.workers.dev';
       const initialCloudCardId = (params.get('id') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+      let sharedPhotoState = initialCloudCardId && CLOUD_SHARE_API.trim() ? 'loading' : 'local';
+      let pendingPhotoFireworks = false;
 
       function encodeSharePayload(msg, from, themeKey, clean, snowOn, namePos) {
         const parts = [
@@ -3179,6 +3205,11 @@
       }
 
       function launchStarFireworks() {
+        if (sharedPhotoState === 'loading' || sharedPhotoState === 'error') {
+          pendingPhotoFireworks = true;
+          updateFireworkPhotoStatus();
+          return;
+        }
         hasClickedStar = true;
         starPulseBoost = 0.85;
         if (lastStarScreen.visible) {
@@ -3786,20 +3817,28 @@
 
       function hydratePhotoList(rawList, opts = {}) {
         const fromSharedCard = Boolean(opts && opts.fromSharedCard);
-        treePhotos = rawList.slice(0, MAX_TREE_PHOTOS).map((p, idx) => {
+        const cardDownloads = rawList.slice(0, MAX_TREE_PHOTOS).map((p, idx) => {
           const item = {
             id: p.id || ('photo_' + Date.now() + '_' + idx),
             dataUrl: p.dataUrl,
-            caption: (p.caption || '').slice(0, 40),
+            caption: typeof p.caption === 'string' ? p.caption.slice(0, 40) : '',
             thumbCanvas: null,
             isSample: !!p.isSample,
             fromSharedCard
           };
-          const img = new Image();
-          img.onload = () => { item.thumbCanvas = makeThumbCanvasFromImage(img); };
-          img.src = item.dataUrl;
-          return item;
+          const ready = new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              try { item.thumbCanvas = makeThumbCanvasFromImage(img); } catch (_) {}
+              resolve(item);
+            };
+            img.onerror = () => resolve(item);
+            img.src = item.dataUrl;
+          });
+          return { item, ready };
         });
+        if (!fromSharedCard) treePhotos = cardDownloads.map(({ item }) => item);
+        return Promise.all(cardDownloads.map(({ ready }) => ready));
       }
 
       function loadInitialPhotos() {
@@ -6170,6 +6209,25 @@
       const btnPhotoReset = document.getElementById('btn-photo-reset');
       const photoCountHint = document.getElementById('photo-count-hint');
       const photoGrid = document.getElementById('photo-grid');
+      const fireworkPhotoStatus = document.getElementById('firework-photo-status');
+      const fireworkPhotoMessage = document.getElementById('firework-photo-message');
+      const fireworkPhotoRetry = document.getElementById('firework-photo-retry');
+
+      function updateFireworkPhotoStatus() {
+        const waiting = pendingPhotoFireworks && sharedPhotoState === 'loading';
+        const failed = pendingPhotoFireworks && sharedPhotoState === 'error';
+        fireworkPhotoStatus.hidden = !waiting && !failed;
+        fireworkPhotoRetry.hidden = !failed;
+        fireworkPhotoMessage.textContent = waiting
+          ? '正在加载照片，准备好后会和烟花一起出现…'
+          : (failed ? '暂时没能加载烟花照片，可以重试。' : '');
+      }
+
+      function leaveSharedPhotoMode() {
+        sharedPhotoState = 'local';
+        pendingPhotoFireworks = false;
+        updateFireworkPhotoStatus();
+      }
 
       const photoLightbox = document.getElementById('photo-lightbox');
       const lightboxCard = photoLightbox.querySelector('.lightbox-card');
@@ -6407,6 +6465,7 @@
         updateControlsUI();
       });
       btnPhotoReset.addEventListener('click', () => {
+        leaveSharedPhotoMode();
         treePhotos = createDefaultPhotoCards();
         showPhotos = true;
         saveStoredPhotos();
@@ -6417,6 +6476,7 @@
 
       function resetToMakeMyOwnTree() {
         unlockAudio();
+        leaveSharedPhotoMode();
         greetingText = 'Merry Christmas';
         greetingFrom = '';
         greetingNamePos = 'tr';
@@ -6449,6 +6509,7 @@
       photoFileInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
         if (!files.length) return;
+        leaveSharedPhotoMode();
         // Auto-replace built-in sample cards OR photos from someone else's shared card on first upload
         const replacingShared = treePhotos.length > 0 && treePhotos.some((p) => p.fromSharedCard) &&
           treePhotos.every((p) => p.isSample || p.fromSharedCard);
@@ -6530,6 +6591,7 @@
       function syncBrowserShareUrl() {
         try {
           if (!/^https?:$/i.test(window.location.protocol) || !window.history?.replaceState) return;
+          if (sharedPhotoState !== 'local') return;
           // Never write a sealed ?id= card back into the editor's own address bar:
           // that way refreshing or reopening always lets you start a fresh edit,
           // while each saved QR code / copied link stays bound to its own ?id=.
@@ -7099,6 +7161,9 @@
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
         clone.querySelector('#open-gift').hidden = true;
+        clone.querySelector('#firework-photo-status').hidden = true;
+        clone.querySelector('#firework-photo-retry').hidden = true;
+        clone.querySelector('#firework-photo-message').textContent = '';
         setToolsButtonState(clone.querySelector('#btn-toggle-tools'), false);
         ['gl-canvas', 'fx-canvas'].forEach((id) => {
           const cv = clone.querySelector('#' + id);
@@ -7188,35 +7253,41 @@
       async function loadCloudCardById(cardId) {
         const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
         if (!apiBase || !cardId) return;
+        sharedPhotoState = 'loading';
+        updateFireworkPhotoStatus();
         const retryDelays = [0, 900, 2200];
-        let loaded = false;
         for (let attempt = 0; attempt < retryDelays.length; attempt++) {
           if (retryDelays[attempt] > 0) {
             await new Promise((r) => setTimeout(r, retryDelays[attempt]));
           }
+          if (sharedPhotoState !== 'loading') return;
           try {
             const response = await fetchWithTimeout(
               `${apiBase}/cards/${encodeURIComponent(cardId)}`,
               attempt > 0 ? { cache: 'no-store' } : {},
               12000
             );
+            if (sharedPhotoState !== 'loading') return;
             if (!response.ok) {
               if (response.status >= 400 && response.status < 500 && response.status !== 404) break;
               continue;
             }
             const card = await response.json();
-            if (!card || typeof card !== 'object') continue;
+            if (sharedPhotoState !== 'loading') return;
+            if (!Array.isArray(card?.photos)) continue;
+            const photos = card.photos.filter((photo) =>
+              typeof photo?.dataUrl === 'string' && photo.dataUrl.startsWith('data:image/'));
+            const photoCards = await hydratePhotoList(photos, { fromSharedCard: true });
+            if (sharedPhotoState !== 'loading') return;
+            const readyPhotos = photoCards.filter((photo) => photo.thumbCanvas);
+            if (!readyPhotos.length) continue;
             if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
             if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
             if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
             if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
             if (typeof card.snow === 'boolean') showSnow = card.snow;
-            if (Array.isArray(card.photos) && card.photos.length > 0) {
-              hydratePhotoList(card.photos, { fromSharedCard: true });
-              showPhotos = true;
-            } else {
-              treePhotos = createDefaultPhotoCards();
-            }
+            treePhotos = readyPhotos;
+            showPhotos = true;
             greetingInput.value = greetingText;
             if (greetingFromInput) greetingFromInput.value = greetingFrom;
             if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
@@ -7224,20 +7295,26 @@
             uploadPaletteUniform();
             updatePageTitle();
             updateControlsUI();
+            if (!photoModal.classList.contains('hidden')) renderPhotoManagerGrid();
             activeCloudCardId = cardId;
             activeCloudSignature = computeCloudCardSignature();
-            loaded = true;
-            break;
+            sharedPhotoState = 'ready';
+            const shouldLaunch = pendingPhotoFireworks;
+            pendingPhotoFireworks = false;
+            updateFireworkPhotoStatus();
+            if (shouldLaunch) launchStarFireworks();
+            return;
           } catch (_) {}
         }
-        if (!loaded) {
-          treePhotos = createDefaultPhotoCards();
-          updateControlsUI();
-          showToast('未能加载专属照片，请检查网络后刷新重试');
-        }
+        if (sharedPhotoState !== 'loading') return;
+        sharedPhotoState = 'error';
+        updateFireworkPhotoStatus();
       }
 
-      if (initialCloudCardId && CLOUD_SHARE_API.trim()) {
+      fireworkPhotoRetry.addEventListener('click', () => {
+        if (sharedPhotoState === 'error') loadCloudCardById(initialCloudCardId);
+      });
+      if (sharedPhotoState === 'loading') {
         loadCloudCardById(initialCloudCardId);
       }
 
@@ -7326,6 +7403,15 @@
       }
 
       function openShareModal() {
+        if (sharedPhotoState === 'loading' || sharedPhotoState === 'error') {
+          shareLink = buildShareUrl(initialCloudCardId);
+          renderSharePoster(shareLink);
+          updateShareModalButtons(false, false);
+          setShareCloudNote('这是原宝藏链接，打开后会加载发送者的照片。');
+          shareModal.classList.remove('hidden');
+          btnCopyLink.focus();
+          return;
+        }
         const customPhotos = getCustomSharePhotos();
         if (activeCloudCardId && !isCurrentDraftSyncedToCloud()) {
           invalidateCloudShareCache();
