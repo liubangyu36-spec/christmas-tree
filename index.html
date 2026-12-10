@@ -74,18 +74,6 @@
     }
     #dock.hidden { display: none; }
 
-    /* Subtle Corner Actions for Pure Greeting Card Mode (?clean=1) */
-    #clean-fab {
-      position: fixed;
-      right: max(14px, env(safe-area-inset-right, 14px));
-      bottom: max(18px, env(safe-area-inset-bottom, 18px));
-      z-index: 22;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    #clean-fab.hidden { display: none; }
-
     /* Floating Custom Greeting Editor */
     #greeting-bar {
       display: flex;
@@ -631,6 +619,7 @@
       user-select: none;
       touch-action: none;
     }
+    #zoom-dock.hidden { display: none; }
     .zoom-step-btn {
       width: 24px;
       height: 24px;
@@ -857,7 +846,7 @@
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="music-toggle" type="button" class="pill-btn music-toggle">播放音乐</button>
-    <div id="zoom-dock" aria-label="画面缩放、平移与亮度控制" title="拖拽滑块或使用滚轮/双指缩放整个画面">
+    <div id="zoom-dock" class="hidden" aria-label="画面缩放、平移与亮度控制" title="拖拽滑块或使用滚轮/双指缩放整个画面">
       <button id="btn-zoom-in" type="button" class="zoom-step-btn" aria-label="放大">+</button>
       <div id="zoom-track" role="slider" aria-label="画面缩放比例" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" tabindex="0">
         <div class="zoom-rail"><div id="zoom-fill"></div></div>
@@ -897,19 +886,7 @@
     </div>
   </main>
 
-  <!-- Minimal floating buttons in ?clean=1 pure greeting card mode -->
-  <div id="clean-fab" class="hidden">
-    <button id="btn-clean-controls" type="button" class="pill-btn" title="展开控制栏">工具栏</button>
-    <button id="btn-clean-share" type="button" class="pill-btn share-accent" title="定制一棵送给好友">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-        <path d="m8.6 13.5 6.8 4m0-11-6.8 4"/>
-      </svg>
-      <span>制作同款</span>
-    </button>
-  </div>
-
-  <aside id="dock" aria-label="场景控制栏">
+  <aside id="dock" class="hidden" aria-label="场景控制栏">
     <div id="greeting-bar" class="hidden">
       <input id="greeting-input" type="text" maxlength="36" value="Merry Christmas" placeholder="输入你的圣诞祝福语..." aria-label="自定义祝福语" />
       <button id="btn-greeting-vis" type="button" class="pill-btn">显示</button>
@@ -4593,9 +4570,6 @@
 
       // ---------- Controls UI & Clean Mode ----------
       const dock = document.getElementById('dock');
-      const cleanFab = document.getElementById('clean-fab');
-      const btnCleanControls = document.getElementById('btn-clean-controls');
-      const btnCleanShare = document.getElementById('btn-clean-share');
       const themeButtons = document.querySelectorAll('.theme-btn');
       const btnGift = document.getElementById('btn-gift');
       const btnSnow = document.getElementById('btn-snow');
@@ -4668,7 +4642,7 @@
         const greetingVisible = showGreeting && greetingTriggered;
         const customCount = treePhotos.filter((p) => !p.isSample).length;
         dock.classList.toggle('hidden', cleanMode);
-        cleanFab.classList.toggle('hidden', !cleanMode);
+        zoomDock.classList.toggle('hidden', cleanMode);
         themeButtons.forEach((btn) => setButtonState(btn, btn.dataset.theme === activeThemeKey));
         setButtonState(btnGift, introActive);
         setButtonState(btnSnow, showSnow);
@@ -4907,7 +4881,6 @@
       });
       btnGreetingDone.addEventListener('click', () => { greetingOpen = false; updateControlsUI(); });
       greetingBar.addEventListener('pointerdown', (e) => e.stopPropagation());
-      btnCleanControls.addEventListener('click', () => { cleanMode = false; updateControlsUI(); });
 
       // ---------- Custom Friend-to-Friend Share & Live Christmas QR Poster Modal ----------
       const shareModal = document.getElementById('share-modal');
@@ -5318,7 +5291,7 @@
           });
         }
         clone.querySelector('#scene-loading').hidden = false;
-        ['share-modal', 'photo-modal', 'photo-lightbox', 'greeting-bar', 'bright-popover'].forEach((id) => {
+        ['dock', 'zoom-dock', 'share-modal', 'photo-modal', 'photo-lightbox', 'greeting-bar', 'bright-popover'].forEach((id) => {
           const el = clone.querySelector('#' + id);
           if (el) el.classList.add('hidden');
         });
@@ -5372,7 +5345,6 @@
       }
 
       btnShare.addEventListener('click', openShareModal);
-      btnCleanShare.addEventListener('click', openShareModal);
       btnShareClose.addEventListener('click', closeShareModal);
       shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
       shareModal.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -5615,7 +5587,7 @@
           fxCtx.restore();
         }
 
-        if (hintOpacity > 0.01) {
+        if (!cleanMode && hintOpacity > 0.01) {
           fxCtx.save();
           const isPortrait = width < height;
           fxCtx.globalAlpha = hintOpacity * 0.60;
@@ -5627,7 +5599,7 @@
           if (isPortrait) {
             fxCtx.textAlign = 'center';
             fxCtx.textBaseline = 'bottom';
-            fxCtx.fillText(hintText, width * 0.5, height - (cleanMode ? 68 : 76));
+            fxCtx.fillText(hintText, width * 0.5, height - 76);
           } else {
             fxCtx.textAlign = 'right';
             fxCtx.textBaseline = 'top';
