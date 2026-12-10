@@ -5070,6 +5070,31 @@
       const musicButton = document.getElementById('music-toggle');
       let musicHasPlayed = false;
       let musicPlaying = false;
+      let musicRequested = false;
+      let musicPreload = null;
+      let preloadedMusicUrl = '';
+
+      async function preloadBackgroundMusic() {
+        const track = backgroundMusic.querySelector('source[type="audio/mp4"]');
+        if (musicRequested || musicPreload || preloadedMusicUrl || !track ||
+            !backgroundMusic.canPlayType(track.type) || navigator.connection?.saveData) return;
+
+        const request = new AbortController();
+        musicPreload = request;
+        try {
+          const response = await fetch(track.src, { signal: request.signal, cache: 'force-cache' });
+          if (!response.ok) return;
+          const audio = await response.blob();
+          if (musicRequested || request.signal.aborted || !audio.size) return;
+          preloadedMusicUrl = URL.createObjectURL(audio);
+          backgroundMusic.preload = 'auto';
+          backgroundMusic.src = preloadedMusicUrl;
+        } catch (_) {
+          // A tap can still play the original source if preloading is interrupted.
+        } finally {
+          if (musicPreload === request) musicPreload = null;
+        }
+      }
 
       function syncMusicButton() {
         const active = !backgroundMusic.paused && !backgroundMusic.error;
@@ -5078,7 +5103,16 @@
       }
 
       function playBackgroundMusic() {
-        if (backgroundMusic.error) backgroundMusic.load();
+        musicRequested = true;
+        musicPreload?.abort();
+        if (backgroundMusic.error) {
+          if (preloadedMusicUrl) {
+            backgroundMusic.removeAttribute('src');
+            URL.revokeObjectURL(preloadedMusicUrl);
+            preloadedMusicUrl = '';
+          }
+          backgroundMusic.load();
+        }
         backgroundMusic.play()?.catch((error) => {
           if (error.name !== 'AbortError') showToast('音乐未能播放，请点击「播放音乐」重试');
           syncMusicButton();
@@ -6131,6 +6165,7 @@
       requestAnimationFrame((now) => {
         render(now);
         document.getElementById('scene-loading').hidden = true;
+        requestAnimationFrame(preloadBackgroundMusic);
       });
     })();
   </script>
