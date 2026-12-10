@@ -1,0 +1,9 @@
+name = "christmas-tree-cloud-share"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 创建 KV 命名空间命令：npx wrangler kv namespace create XMAS_CARDS
+# 创建完成后将返回的 id 填到下方：
+[[kv_namespaces]]
+binding = "XMAS_CARDS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

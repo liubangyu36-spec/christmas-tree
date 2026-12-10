@@ -79,7 +79,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      width: min(410px, calc(100vw - 24px));
+      width: min(490px, calc(100vw - 24px));
       padding: 6px 8px 6px 14px;
       border-radius: 999px;
       background: rgba(18, 12, 22, 0.86);
@@ -90,9 +90,8 @@
     }
     #greeting-bar.hidden { display: none; }
 
-    #greeting-input {
-      flex: 1;
-      min-width: 0;
+    #greeting-input,
+    #greeting-from-input {
       border: none;
       outline: none;
       background: transparent;
@@ -100,7 +99,27 @@
       font-size: 13px;
       line-height: 1.4;
     }
-    #greeting-input::placeholder { color: rgba(244, 212, 230, 0.48); }
+    #greeting-input {
+      flex: 1;
+      min-width: 0;
+    }
+    #greeting-from-input {
+      width: 96px;
+      flex: 0 0 auto;
+      padding-left: 8px;
+      border-left: 1px solid rgba(255, 214, 236, 0.20);
+      color: #ffe7b3;
+    }
+    #greeting-input::placeholder,
+    #greeting-from-input::placeholder { color: rgba(244, 212, 230, 0.48); }
+    .share-cloud-note {
+      margin: 8px 0 0;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+      color: rgba(255, 234, 202, 0.86);
+    }
+    .share-cloud-note[hidden] { display: none; }
 
     /* Single Compact Floating Glass Control Bar */
     #control-bar {
@@ -833,6 +852,7 @@
   <aside id="dock" class="hidden" aria-label="场景控制栏">
     <div id="greeting-bar" class="hidden">
       <input id="greeting-input" type="text" maxlength="36" value="Merry Christmas" placeholder="输入你的圣诞祝福语..." aria-label="自定义祝福语" />
+      <input id="greeting-from-input" type="text" maxlength="16" value="" placeholder="署名(选填)" aria-label="署名" />
       <button id="btn-greeting-vis" type="button" class="pill-btn">显示</button>
       <button id="btn-greeting-done" type="button" class="pill-btn primary">完成</button>
     </div>
@@ -948,6 +968,7 @@
         <button id="btn-save-poster" type="button" class="pill-btn">保存二维码</button>
       </div>
       <p id="qr-save-note" role="status" hidden>长按上方二维码，选择「保存图片」</p>
+      <p id="share-cloud-note" class="share-cloud-note" role="status" hidden></p>
     </div>
   </div>
 
@@ -1092,12 +1113,18 @@
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
       }
-      function encodeSharePayload(msg, from, themeKey, clean) {
+      // 方案② 云端存照片分享接口地址（部署仓库内 cloud-share-worker/ 后填入，如 'https://xmas-share.你的子域.workers.dev'）
+      // 留空时默认用方案①网址参数同步祝福语、署名、配色和飘雪；填入后点「分享」自动将自定义照片上传云端生成短链接。
+      const CLOUD_SHARE_API = '';
+      const initialCloudCardId = (params.get('id') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+
+      function encodeSharePayload(msg, from, themeKey, clean, snowOn) {
         const parts = [
           (msg || 'Merry Christmas').trim().slice(0, 36),
           (from || '').trim().slice(0, 16),
           THEME_KEY_TO_CODE[themeKey] || '',
-          clean ? '1' : ''
+          clean ? '1' : '',
+          snowOn === false ? '0' : ''
         ];
         while (parts.length > 0 && parts[parts.length - 1] === '') parts.pop();
         if (parts.length === 1 && parts[0] === 'Merry Christmas') return '';
@@ -1110,7 +1137,8 @@
           msg: (parts[0] || '').trim().slice(0, 36),
           from: (parts[1] || '').trim().slice(0, 16),
           theme: THEME_CODE_TO_KEY[parts[2] || ''] || 'pinkgold',
-          clean: parts[3] === '1'
+          clean: parts[3] === '1',
+          snow: parts[4] !== '0'
         };
       }
       function updatePageTitle() {
@@ -1124,6 +1152,7 @@
         if (EMBEDDED_PRESET.msg) greetingText = String(EMBEDDED_PRESET.msg).trim().slice(0, 36);
         if (EMBEDDED_PRESET.from) greetingFrom = String(EMBEDDED_PRESET.from).trim().slice(0, 16);
         if (EMBEDDED_PRESET.theme && PALETTES[EMBEDDED_PRESET.theme]) activeThemeKey = EMBEDDED_PRESET.theme;
+        if (typeof EMBEDDED_PRESET.snow === 'boolean') showSnow = EMBEDDED_PRESET.snow;
       }
 
       try {
@@ -1133,6 +1162,7 @@
           if (decoded.msg) greetingText = decoded.msg;
           if (decoded.from) greetingFrom = decoded.from;
           if (PALETTES[decoded.theme]) activeThemeKey = decoded.theme;
+          if (typeof decoded.snow === 'boolean') showSnow = decoded.snow;
         } else {
           const msg = params.get('msg');
           if (msg && msg.trim()) greetingText = msg.trim().slice(0, 36);
@@ -1140,6 +1170,7 @@
           if (from && from.trim()) greetingFrom = from.trim().slice(0, 16);
           const th = params.get('theme');
           if (th && PALETTES[th]) activeThemeKey = th;
+          if (params.get('snow') === '0') showSnow = false;
         }
       } catch (_) {}
       updatePageTitle();
@@ -5040,9 +5071,11 @@
       const btnShare = document.getElementById('btn-share');
       const greetingBar = document.getElementById('greeting-bar');
       const greetingInput = document.getElementById('greeting-input');
+      const greetingFromInput = document.getElementById('greeting-from-input');
       const btnGreetingVis = document.getElementById('btn-greeting-vis');
       const btnGreetingDone = document.getElementById('btn-greeting-done');
       greetingInput.value = greetingText;
+      if (greetingFromInput) greetingFromInput.value = greetingFrom;
 
       const photoFileInput = document.getElementById('photo-file-input');
       const photoModal = document.getElementById('photo-modal');
@@ -5347,6 +5380,28 @@
         }
       });
 
+      let activeCloudCardId = initialCloudCardId;
+      let activeCloudSignature = '';
+
+      function getCustomSharePhotos() {
+        return treePhotos.filter((p) => !p.isSample && p.dataUrl).map((p) => ({
+          id: p.id,
+          dataUrl: p.dataUrl,
+          caption: (p.caption || '').slice(0, 40)
+        }));
+      }
+
+      function computeCloudCardSignature() {
+        const photos = getCustomSharePhotos();
+        const photoKey = photos.map((p) => `${p.id}:${p.dataUrl.length}:${p.caption}`).join('|');
+        return `${greetingText.trim()}::${greetingFrom.trim()}::${activeThemeKey}::${showSnow ? 1 : 0}::${photoKey}`;
+      }
+
+      function invalidateCloudShareCache() {
+        activeCloudCardId = '';
+        activeCloudSignature = '';
+      }
+
       function syncBrowserShareUrl() {
         try {
           if (!/^https?:$/i.test(window.location.protocol) || !window.history?.replaceState) return;
@@ -5361,6 +5416,7 @@
         btn.addEventListener('click', () => {
           unlockAudio();
           activeThemeKey = btn.dataset.theme;
+          invalidateCloudShareCache();
           uploadPaletteUniform();
           if (!introActive) { wishWaveProgress = 0; wishWaveIntensity = 0.45; }
           updateControlsUI();
@@ -5368,7 +5424,12 @@
         });
       });
       btnGift.addEventListener('click', () => { unlockAudio(); replayGiftIntro(); });
-      btnSnow.addEventListener('click', () => { showSnow = !showSnow; updateControlsUI(); });
+      btnSnow.addEventListener('click', () => {
+        showSnow = !showSnow;
+        invalidateCloudShareCache();
+        updateControlsUI();
+        syncBrowserShareUrl();
+      });
       btnMorph.addEventListener('click', () => {
         unlockAudio();
         hasInteracted = true;
@@ -5392,6 +5453,7 @@
       });
       greetingInput.addEventListener('input', (e) => {
         greetingText = e.target.value;
+        invalidateCloudShareCache();
         updatePageTitle();
         syncBrowserShareUrl();
         if (greetingTriggered && !showGreeting && greetingText.trim()) { showGreeting = true; updateControlsUI(); }
@@ -5399,6 +5461,17 @@
       greetingInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === 'Escape') { greetingOpen = false; updateControlsUI(); }
       });
+      if (greetingFromInput) {
+        greetingFromInput.addEventListener('input', (e) => {
+          greetingFrom = e.target.value.trim().slice(0, 16);
+          invalidateCloudShareCache();
+          updatePageTitle();
+          syncBrowserShareUrl();
+        });
+        greetingFromInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === 'Escape') { greetingOpen = false; updateControlsUI(); }
+        });
+      }
       btnGreetingVis.addEventListener('click', () => {
         if (showGreeting && greetingTriggered) {
           showGreeting = false;
@@ -5422,6 +5495,7 @@
       const btnCopyLink = document.getElementById('btn-copy-link');
       const btnSavePoster = document.getElementById('btn-save-poster');
       const qrSaveNote = document.getElementById('qr-save-note');
+      const shareCloudNote = document.getElementById('share-cloud-note');
       const btnExportHtml = document.getElementById('btn-export-html');
 
       const PUBLIC_TREE_URL = 'https://liubangyu36-spec.github.io/christmas-tree/';
@@ -5436,16 +5510,20 @@
         qrSaveNote.hidden = true;
       }
 
-      function buildShareUrl() {
+      function buildShareUrl(cloudCardId) {
         const isPublicHttp = /^https?:$/i.test(window.location.protocol) && !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname);
         const base = isPublicHttp
           ? window.location.origin + window.location.pathname
           : PUBLIC_TREE_URL;
+        const cardId = cloudCardId || activeCloudCardId;
+        if (cardId) {
+          return base + '?id=' + encodeURIComponent(cardId);
+        }
         const msg = greetingText.trim() || 'Merry Christmas';
-        if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold') {
+        if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold' && showSnow) {
           return base === PUBLIC_TREE_URL ? PUBLIC_QR_LINK : base + '?clean=1';
         }
-        const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true);
+        const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true, showSnow);
         return packed ? base + '?s=' + packed : base + '?clean=1';
       }
 
@@ -5857,6 +5935,8 @@
         const pImg = clone.querySelector('#share-poster-img');
         if (pImg) pImg.removeAttribute('src');
         clone.querySelector('#qr-save-note').hidden = true;
+        const cloudNoteClone = clone.querySelector('#share-cloud-note');
+        if (cloudNoteClone) { cloudNoteClone.hidden = true; cloudNoteClone.textContent = ''; }
         const toastEl = clone.querySelector('#toast');
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
@@ -5878,15 +5958,108 @@
         return { html, photoCount: customPhotos.length };
       }
 
-      function openShareModal() {
+      function setShareCloudNote(text) {
+        if (!shareCloudNote) return;
+        shareCloudNote.textContent = text || '';
+        shareCloudNote.hidden = !text;
+      }
+
+      async function syncCustomCardToCloud() {
+        const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
+        if (!apiBase) return null;
+        const customPhotos = getCustomSharePhotos();
+        if (customPhotos.length === 0) return null;
+        const sig = computeCloudCardSignature();
+        if (activeCloudCardId && activeCloudSignature === sig) {
+          return activeCloudCardId;
+        }
+        const payload = {
+          msg: greetingText.trim() || 'Merry Christmas',
+          from: greetingFrom.trim().slice(0, 16),
+          theme: activeThemeKey,
+          snow: !!showSnow,
+          photos: customPhotos
+        };
+        const response = await fetch(`${apiBase}/cards`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (!data || !data.id) throw new Error('Invalid cloud share response');
+        activeCloudCardId = String(data.id);
+        activeCloudSignature = sig;
+        return activeCloudCardId;
+      }
+
+      async function loadCloudCardById(cardId) {
+        const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
+        if (!apiBase || !cardId) return;
+        try {
+          const response = await fetch(`${apiBase}/cards/${encodeURIComponent(cardId)}`);
+          if (!response.ok) return;
+          const card = await response.json();
+          if (!card || typeof card !== 'object') return;
+          if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
+          if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
+          if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
+          if (typeof card.snow === 'boolean') showSnow = card.snow;
+          if (Array.isArray(card.photos) && card.photos.length > 0) {
+            hydratePhotoList(card.photos);
+            showPhotos = true;
+          }
+          greetingInput.value = greetingText;
+          if (greetingFromInput) greetingFromInput.value = greetingFrom;
+          uploadPaletteUniform();
+          updatePageTitle();
+          updateControlsUI();
+          activeCloudCardId = cardId;
+          activeCloudSignature = computeCloudCardSignature();
+        } catch (_) {}
+      }
+
+      if (initialCloudCardId && CLOUD_SHARE_API.trim()) {
+        loadCloudCardById(initialCloudCardId);
+      }
+
+      async function openShareModal() {
+        const customPhotos = getCustomSharePhotos();
+        if (activeCloudCardId && activeCloudSignature && activeCloudSignature !== computeCloudCardSignature()) {
+          invalidateCloudShareCache();
+        }
         shareLink = buildShareUrl();
         const publicDefault = shareLink === PUBLIC_QR_LINK &&
           window.location.origin === new URL(PUBLIC_TREE_URL).origin &&
-          treePhotos.every((photo) => photo.isSample);
+          customPhotos.length === 0;
         if (publicDefault) setSharePoster(PUBLIC_QR_IMAGE);
         else renderSharePoster(shareLink);
+
+        if (customPhotos.length > 0 && CLOUD_SHARE_API.trim()) {
+          setShareCloudNote('正在将你上传的专属照片同步到云端，生成朋友圈可看链接…');
+        } else if (customPhotos.length > 0) {
+          setShareCloudNote('链接与二维码已同步祝福语、署名与配色；如需让朋友看到你上传的照片，请配置云端分享接口或使用「工具 → 导出网页」。');
+        } else {
+          setShareCloudNote('祝福语、署名与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
+        }
+
+        syncBrowserShareUrl();
         shareModal.classList.remove('hidden');
         btnCopyLink.focus();
+
+        if (customPhotos.length > 0 && CLOUD_SHARE_API.trim()) {
+          try {
+            const cardId = await syncCustomCardToCloud();
+            if (cardId) {
+              shareLink = buildShareUrl(cardId);
+              syncBrowserShareUrl();
+              renderSharePoster(shareLink);
+              setShareCloudNote(`已将 ${customPhotos.length} 张专属照片同步到云端！保存二维码、复制链接或点微信右上角转发朋友圈，好友点开就能看到你的照片。`);
+            }
+          } catch (_) {
+            setShareCloudNote('云端照片同步失败，当前链接仍已包含你的祝福语、署名与配色。');
+          }
+        }
       }
 
       function closeShareModal() {
