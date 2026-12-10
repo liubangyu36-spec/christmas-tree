@@ -1,0 +1,147 @@
+<view class="stage-wrap">
+  <canvas type="webgl" id="gl-canvas" class="stage-canvas"></canvas>
+  <canvas type="2d" id="fx-canvas" class="stage-canvas fx-layer"></canvas>
+
+  <!-- Touch interaction layer above canvases -->
+  <view
+    class="touch-layer"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchCancel"
+  ></view>
+
+  <!-- Gift box tap button -->
+  <button
+    wx:if="{{showOpenGiftBtn}}"
+    class="pill-btn open-gift-btn"
+    style="left: {{giftBtnX}}px; top: {{giftBtnY}}px;"
+    bindtap="onOpenGiftTap"
+  >打开礼盒</button>
+
+  <!-- Top action bar positioned safely below WeChat capsule -->
+  <view class="top-actions" style="top: {{topBarTop}}px;">
+    <button class="pill-btn {{musicPlaying ? 'active' : ''}}" bindtap="onToggleMusic">
+      {{musicPlaying ? '暂停音乐' : '播放音乐'}}
+    </button>
+    <button class="pill-btn" bindtap="onOpenShareModal">分享</button>
+    <button class="pill-btn {{toolsVisible ? 'active' : ''}}" bindtap="onToggleTools">
+      {{toolsVisible ? '收起工具' : '工具'}}
+    </button>
+  </view>
+
+  <!-- Collapsible editing dock -->
+  <view wx:if="{{toolsVisible}}" class="dock">
+    <view wx:if="{{greetingEditorOpen}}" class="greeting-editor">
+      <input
+        class="editor-input"
+        maxlength="36"
+        value="{{greetingText}}"
+        placeholder="输入圣诞祝福语..."
+        placeholder-style="color: rgba(246, 224, 240, 0.45);"
+        bindinput="onGreetingInput"
+      />
+      <input
+        class="editor-input sig-input"
+        maxlength="16"
+        value="{{greetingFrom}}"
+        placeholder="署名（选填）"
+        placeholder-style="color: rgba(246, 224, 240, 0.45);"
+        bindinput="onFromInput"
+      />
+      <button class="pill-btn primary" bindtap="onCloseGreetingEditor">完成</button>
+    </view>
+
+    <scroll-view class="control-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+      <view class="control-row">
+        <button class="pill-btn {{themeKey === 'pinkgold' ? 'active' : ''}}" data-theme="pinkgold" bindtap="onSelectTheme">粉金星河</button>
+        <button class="pill-btn {{themeKey === 'emeraldgold' ? 'active' : ''}}" data-theme="emeraldgold" bindtap="onSelectTheme">鎏金暖松</button>
+        <button class="pill-btn {{themeKey === 'icegalaxy' ? 'active' : ''}}" data-theme="icegalaxy" bindtap="onSelectTheme">冰蓝星海</button>
+        <button class="pill-btn" bindtap="onReplayGift">礼盒</button>
+        <button class="pill-btn {{showSnow ? 'active' : ''}}" bindtap="onToggleSnow">飘雪</button>
+        <button class="pill-btn {{scattered ? 'active' : ''}}" bindtap="onToggleMorph">{{scattered ? '汇聚' : '聚散'}}</button>
+        <button class="pill-btn {{greetingEditorOpen ? 'active' : ''}}" bindtap="onToggleGreetingEditor">祝福语</button>
+        <button class="pill-btn {{photos.length > 0 ? 'active' : ''}}" bindtap="onOpenPhotoModal">
+          {{photos.length > 0 ? '照片(' + photos.length + ')' : '照片'}}
+        </button>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- Photo manager modal -->
+  <view wx:if="{{photoModalOpen}}" class="modal-mask" catchtap="onClosePhotoModal">
+    <view class="modal-card" catchtap="noop">
+      <view class="modal-head">
+        <text class="modal-title">树上粒子照片礼物（最多 12 张）</text>
+        <button class="close-btn" bindtap="onClosePhotoModal">×</button>
+      </view>
+      <view class="modal-toolbar">
+        <button class="pill-btn primary" bindtap="onChoosePhotos">+ 选择照片</button>
+        <button wx:if="{{photos.length > 0}}" class="pill-btn" bindtap="onClearPhotos">清空</button>
+      </view>
+      <view class="modal-tip">
+        {{cloudEnabled ? '已启用云开发：点右上角「分享」时会自动同步照片给好友与朋友圈。' : '提示：在 app.js 填入微信云开发 EnvID 后，上传的照片也能同步分享到朋友圈。'}}
+      </view>
+      <scroll-view class="photo-grid-scroll" scroll-y="true">
+        <view wx:if="{{photos.length === 0}}" class="empty-hint">还没有挂照片，点上方「+ 选择照片」挂到圣诞树上吧</view>
+        <view class="photo-grid">
+          <view wx:for="{{photos}}" wx:key="id" class="photo-item">
+            <image class="photo-thumb" src="{{item.url}}" mode="aspectFill" data-idx="{{index}}" bindtap="onPreviewPhoto" />
+            <button class="photo-del" data-idx="{{index}}" bindtap="onDeletePhoto">×</button>
+            <input
+              class="photo-cap"
+              maxlength="40"
+              value="{{item.caption}}"
+              placeholder="写一句配文..."
+              placeholder-style="color: rgba(246, 224, 240, 0.42);"
+              data-idx="{{index}}"
+              bindinput="onPhotoCaptionInput"
+            />
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- Polaroid photo lightbox -->
+  <view wx:if="{{lightboxIndex >= 0 && photos[lightboxIndex]}}" class="modal-mask" catchtap="onCloseLightbox">
+    <view class="lightbox-card" catchtap="noop">
+      <view class="modal-head">
+        <text class="modal-title">粒子礼物照片 {{lightboxIndex + 1}} / {{photos.length}}</text>
+        <button class="close-btn" bindtap="onCloseLightbox">×</button>
+      </view>
+      <image class="lightbox-img" src="{{photos[lightboxIndex].url}}" mode="aspectFit" />
+      <view class="lightbox-cap">{{photos[lightboxIndex].caption || '圣诞快乐 · Merry Christmas'}}</view>
+      <view class="lightbox-nav">
+        <button class="pill-btn" bindtap="onPrevPhoto">上一张</button>
+        <button class="pill-btn" bindtap="onNextPhoto">下一张</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Share modal -->
+  <view wx:if="{{shareModalOpen}}" class="modal-mask" catchtap="onCloseShareModal">
+    <view class="modal-card share-card" catchtap="noop">
+      <view class="modal-head">
+        <text class="modal-title">分享我的专属圣诞树</text>
+        <button class="close-btn" bindtap="onCloseShareModal">×</button>
+      </view>
+      <view class="share-summary">
+        <view class="summary-line">祝福语：{{greetingText}}</view>
+        <view wx:if="{{greetingFrom}}" class="summary-line">署名：{{greetingFrom}}</view>
+        <view class="summary-line">已挂照片：{{photos.length}} 张</view>
+      </view>
+      <view class="modal-tip" wx:if="{{cloudSyncStatus}}">{{cloudSyncStatus}}</view>
+      <view class="share-btns">
+        <button
+          wx:if="{{cloudEnabled && photos.length > 0 && !sharedCardId}}"
+          class="pill-btn primary"
+          loading="{{syncingCloud}}"
+          bindtap="onSyncPhotosToCloud"
+        >先同步照片到云端</button>
+        <button class="pill-btn primary" open-type="share">转发给微信好友</button>
+      </view>
+      <view class="modal-tip">发朋友圈：关闭弹窗后点击微信右上角「···」→「分享到朋友圈」，别人点开就是你当前设置的圣诞树。</view>
+    </view>
+  </view>
+</view>

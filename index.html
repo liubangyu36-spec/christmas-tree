@@ -5347,6 +5347,16 @@
         }
       });
 
+      function syncBrowserShareUrl() {
+        try {
+          if (!/^https?:$/i.test(window.location.protocol) || !window.history?.replaceState) return;
+          const nextUrl = buildShareUrl();
+          if (nextUrl && nextUrl.startsWith(window.location.origin)) {
+            window.history.replaceState(null, '', nextUrl);
+          }
+        } catch (_) {}
+      }
+
       themeButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           unlockAudio();
@@ -5354,6 +5364,7 @@
           uploadPaletteUniform();
           if (!introActive) { wishWaveProgress = 0; wishWaveIntensity = 0.45; }
           updateControlsUI();
+          syncBrowserShareUrl();
         });
       });
       btnGift.addEventListener('click', () => { unlockAudio(); replayGiftIntro(); });
@@ -5382,6 +5393,7 @@
       greetingInput.addEventListener('input', (e) => {
         greetingText = e.target.value;
         updatePageTitle();
+        syncBrowserShareUrl();
         if (greetingTriggered && !showGreeting && greetingText.trim()) { showGreeting = true; updateControlsUI(); }
       });
       greetingInput.addEventListener('keydown', (e) => {

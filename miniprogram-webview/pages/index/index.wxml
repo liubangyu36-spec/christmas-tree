@@ -1,0 +1,12 @@
+<view class="container">
+  <web-view
+    wx:if="{{webUrl}}"
+    src="{{webUrl}}"
+    bindmessage="onWebMessage"
+    binderror="onWebError"
+  />
+  <view wx:if="{{loadError}}" class="error-mask">
+    <view class="error-title">网页未能加载</view>
+    <view class="error-desc">请确认 config.js 中的域名已在微信公众平台配置为「业务域名」，且小程序主体为企业/个体工商户。</view>
+  </view>
+</view>

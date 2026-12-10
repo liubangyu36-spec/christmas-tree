@@ -1,0 +1,20 @@
+{
+  "description": "星河粒子圣诞树 - 纯原生微信小程序版（支持个人主体与微信云开发照片分享）",
+  "packOptions": {
+    "ignore": [
+      { "type": "file", "value": "README.md" }
+    ]
+  },
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "compileHotReLoad": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.4.0",
+  "appid": "touristappid",
+  "projectname": "christmas-tree-native"
+}
