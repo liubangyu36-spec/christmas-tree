@@ -1216,10 +1216,14 @@
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
       }
-      // 方案② 云端存照片分享接口地址（已部署到 Cloudflare Workers + KV）
-      const CLOUD_SHARE_API = 'https://christmas-tree-cloud-share.liubangyu36-xmas.workers.dev';
+      // 方案② 云端存照片分享接口：优先走自定义子域名，读取失败时回退原 Worker 入口
+      const CLOUD_SHARE_API = 'https://photos.xinghexmas.top';
+      const CLOUD_SHARE_FALLBACK_API = 'https://christmas-tree-cloud-share.liubangyu36-xmas.workers.dev';
+      const CLOUD_SHARE_READ_APIS = [CLOUD_SHARE_API, CLOUD_SHARE_FALLBACK_API]
+        .map((url) => url.trim().replace(/\/+$/, ''))
+        .filter((url, idx, arr) => url && arr.indexOf(url) === idx);
       const initialCloudCardId = (params.get('id') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
-      let sharedPhotoState = initialCloudCardId && CLOUD_SHARE_API.trim() ? 'loading' : 'local';
+      let sharedPhotoState = initialCloudCardId && CLOUD_SHARE_READ_APIS.length > 0 ? 'loading' : 'local';
       let pendingPhotoFireworks = false;
 
       function encodeSharePayload(msg, from, themeKey, clean, snowOn, namePos) {
@@ -3844,7 +3848,7 @@
       function loadInitialPhotos() {
         // Purge any legacy localStorage photo cache so one phone's old edits never leak across links
         clearLegacyLocalPhotos();
-        if (initialCloudCardId && CLOUD_SHARE_API.trim()) {
+        if (initialCloudCardId && CLOUD_SHARE_READ_APIS.length > 0) {
           // Wait for the specific cloud card (?id=...) to load instead of showing stale/wrong photos
           treePhotos = [];
           return;
@@ -7251,8 +7255,7 @@
       }
 
       async function loadCloudCardById(cardId) {
-        const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
-        if (!apiBase || !cardId) return;
+        if (!CLOUD_SHARE_READ_APIS.length || !cardId) return;
         sharedPhotoState = 'loading';
         updateFireworkPhotoStatus();
         const retryDelays = [0, 900, 2200];
@@ -7261,50 +7264,51 @@
             await new Promise((r) => setTimeout(r, retryDelays[attempt]));
           }
           if (sharedPhotoState !== 'loading') return;
-          try {
-            const response = await fetchWithTimeout(
-              `${apiBase}/cards/${encodeURIComponent(cardId)}`,
-              attempt > 0 ? { cache: 'no-store' } : {},
-              12000
-            );
+          for (let bIdx = 0; bIdx < CLOUD_SHARE_READ_APIS.length; bIdx++) {
             if (sharedPhotoState !== 'loading') return;
-            if (!response.ok) {
-              if (response.status >= 400 && response.status < 500 && response.status !== 404) break;
-              continue;
-            }
-            const card = await response.json();
-            if (sharedPhotoState !== 'loading') return;
-            if (!Array.isArray(card?.photos)) continue;
-            const photos = card.photos.filter((photo) =>
-              typeof photo?.dataUrl === 'string' && photo.dataUrl.startsWith('data:image/'));
-            const photoCards = await hydratePhotoList(photos, { fromSharedCard: true });
-            if (sharedPhotoState !== 'loading') return;
-            const readyPhotos = photoCards.filter((photo) => photo.thumbCanvas);
-            if (!readyPhotos.length) continue;
-            if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
-            if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
-            if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
-            if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
-            if (typeof card.snow === 'boolean') showSnow = card.snow;
-            treePhotos = readyPhotos;
-            showPhotos = true;
-            greetingInput.value = greetingText;
-            if (greetingFromInput) greetingFromInput.value = greetingFrom;
-            if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
-            particleNameCacheKey = '';
-            uploadPaletteUniform();
-            updatePageTitle();
-            updateControlsUI();
-            if (!photoModal.classList.contains('hidden')) renderPhotoManagerGrid();
-            activeCloudCardId = cardId;
-            activeCloudSignature = computeCloudCardSignature();
-            sharedPhotoState = 'ready';
-            const shouldLaunch = pendingPhotoFireworks;
-            pendingPhotoFireworks = false;
-            updateFireworkPhotoStatus();
-            if (shouldLaunch) launchStarFireworks();
-            return;
-          } catch (_) {}
+            const apiBase = CLOUD_SHARE_READ_APIS[bIdx];
+            try {
+              const response = await fetchWithTimeout(
+                `${apiBase}/cards/${encodeURIComponent(cardId)}`,
+                attempt > 0 ? { cache: 'no-store' } : {},
+                12000
+              );
+              if (sharedPhotoState !== 'loading') return;
+              if (!response.ok) continue;
+              const card = await response.json();
+              if (sharedPhotoState !== 'loading') return;
+              if (!Array.isArray(card?.photos)) continue;
+              const photos = card.photos.filter((photo) =>
+                typeof photo?.dataUrl === 'string' && photo.dataUrl.startsWith('data:image/'));
+              const photoCards = await hydratePhotoList(photos, { fromSharedCard: true });
+              if (sharedPhotoState !== 'loading') return;
+              const readyPhotos = photoCards.filter((photo) => photo.thumbCanvas);
+              if (!readyPhotos.length) continue;
+              if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
+              if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
+              if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
+              if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
+              if (typeof card.snow === 'boolean') showSnow = card.snow;
+              treePhotos = readyPhotos;
+              showPhotos = true;
+              greetingInput.value = greetingText;
+              if (greetingFromInput) greetingFromInput.value = greetingFrom;
+              if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
+              particleNameCacheKey = '';
+              uploadPaletteUniform();
+              updatePageTitle();
+              updateControlsUI();
+              if (!photoModal.classList.contains('hidden')) renderPhotoManagerGrid();
+              activeCloudCardId = cardId;
+              activeCloudSignature = computeCloudCardSignature();
+              sharedPhotoState = 'ready';
+              const shouldLaunch = pendingPhotoFireworks;
+              pendingPhotoFireworks = false;
+              updateFireworkPhotoStatus();
+              if (shouldLaunch) launchStarFireworks();
+              return;
+            } catch (_) {}
+          }
         }
         if (sharedPhotoState !== 'loading') return;
         sharedPhotoState = 'error';
@@ -7392,7 +7396,7 @@
           showPendingSealPoster(customPhotos.length, true);
           updateShareModalButtons(true, false);
           setShareCloudNote(
-            '云端上传失败（当前网络可能无法直连 workers.dev），未生成不含照片的二维码。请切换网络后重试，或点击「工具 → 导出网页」发送。',
+            '云端上传失败，未生成不含照片的二维码。请检查网络后重试，或点击「工具 → 导出网页」发送。',
             'error'
           );
           showToast('照片上传失败，请重试');
