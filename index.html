@@ -4392,6 +4392,466 @@
         ctx.restore();
       }
 
+      // ---------- Particle Santa Claus in Sleigh Pulled by Two Galloping Reindeer ----------
+      const santaTrailSparks = [];
+      const santaFlightHistory = []; // Curved flight-streak ribbon trail points
+      const santaWindWisps = [];     // Staggered luminous air-stream scratch wisps
+      let santaCycleElapsed = 0.0; // Starts cleanly from the left edge as soon as the tree reveals
+      const SANTA_FLY_DURATION = 14.5;
+      const SANTA_PAUSE_DURATION = 5.5;
+      let santaDirection = 1; // 1 = left-to-right, -1 = right-to-left
+      let santaPassCount = 0;
+
+      const santaSprites = [
+        createGlowSprite(255, 224, 136, false), // 0: luminous champagne gold (sleigh, antlers, reins)
+        createGlowSprite(255, 108, 146, false), // 1: festive ruby-rose crimson (Santa coat, hat, Rudolph nose)
+        createGlowSprite(255, 250, 255, true),  // 2: starlight white (beard, fur trim, sparkle glints)
+        createGlowSprite(248, 196, 138, false)  // 3: warm stardust amber (reindeer body & neck)
+      ];
+
+      const SANTA_SLEIGH_MODEL = (() => {
+        let sd = 94217;
+        const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+        const pts = [];
+
+        function pushPt(x, y, col, sz, al, group = 'sleigh', jitter = 0.9) {
+          pts.push({
+            x: x + (rnd() - 0.5) * jitter,
+            y: y + (rnd() - 0.5) * jitter,
+            col,
+            sz,
+            al,
+            group,
+            ph: rnd() * Math.PI * 2,
+            tw: 2.2 + rnd() * 3.4
+          });
+        }
+
+        function sampleQuad(p0, p1, p2, count, col, sz, al, group = 'sleigh', spread = 1.0) {
+          for (let i = 0; i <= count; i++) {
+            const t = count > 0 ? i / count : 0;
+            const inv = 1 - t;
+            const x = inv * inv * p0[0] + 2 * inv * t * p1[0] + t * t * p2[0];
+            const y = inv * inv * p0[1] + 2 * inv * t * p1[1] + t * t * p2[1];
+            pushPt(x, y, col, sz * (0.85 + rnd() * 0.35), al, group, spread);
+          }
+        }
+
+        function sampleSeg(a, b, count, col, sz, al, group = 'sleigh', spread = 1.0) {
+          for (let i = 0; i <= count; i++) {
+            const t = count > 0 ? i / count : 0;
+            pushPt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, col, sz * (0.85 + rnd() * 0.35), al, group, spread);
+          }
+        }
+
+        function sampleEllipse(cx, cy, rx, ry, count, col, sz, al, group = 'sleigh', rimBias = 0.55) {
+          for (let i = 0; i < count; i++) {
+            const ang = rnd() * Math.PI * 2;
+            const r = rnd() < rimBias ? (0.72 + rnd() * 0.32) : Math.sqrt(rnd()) * 0.95;
+            pushPt(cx + Math.cos(ang) * rx * r, cy + Math.sin(ang) * ry * r, col, sz * (0.82 + rnd() * 0.36), al, group, 0.7);
+          }
+        }
+
+        // --- 1. Ornate Gilded Sleigh Runners & Struts ---
+        sampleQuad([-124, 24], [-80, 26], [-40, 24], 34, 0, 1.35, 0.96, 'sleigh', 0.8);
+        sampleQuad([-40, 24], [-22, 22], [-24, 10], 16, 0, 1.35, 0.98, 'sleigh', 0.7);
+        sampleQuad([-24, 10], [-28, 3], [-35, 8], 10, 2, 1.15, 0.95, 'sleigh', 0.5);
+        sampleSeg([-104, 24], [-102, 11], 7, 0, 1.1, 0.85, 'sleigh', 0.6);
+        sampleSeg([-54, 24], [-52, 11], 7, 0, 1.1, 0.85, 'sleigh', 0.6);
+
+        // --- 2. Sweeping Sleigh Hull ---
+        sampleQuad([-120, -14], [-128, -2], [-112, 12], 22, 0, 1.35, 0.95, 'sleigh', 0.9);
+        sampleQuad([-112, 12], [-78, 15], [-44, 11], 28, 0, 1.35, 0.95, 'sleigh', 1.0);
+        sampleQuad([-44, 11], [-32, 5], [-34, -4], 15, 0, 1.35, 0.96, 'sleigh', 0.8);
+        sampleQuad([-120, -14], [-96, -8], [-78, 1], 18, 2, 1.12, 0.90, 'sleigh', 0.7);
+        sampleQuad([-78, 1], [-56, 3], [-34, -4], 18, 2, 1.12, 0.90, 'sleigh', 0.7);
+        // Sleigh body glowing fill particles
+        sampleEllipse(-80, 4, 34, 9, 44, 1, 1.05, 0.72, 'sleigh', 0.45);
+        sampleEllipse(-110, -2, 10, 10, 16, 1, 1.0, 0.74, 'sleigh', 0.5);
+
+        // --- 3. Bulging Gift Sack & Wrapped Presents behind Santa ---
+        sampleEllipse(-97, -7, 14, 12, 34, 0, 1.1, 0.82, 'sleigh', 0.52);
+        sampleEllipse(-103, -15, 6, 5, 10, 1, 1.05, 0.88, 'sleigh', 0.5);
+        sampleEllipse(-87, -15, 6, 5, 10, 2, 1.05, 0.88, 'sleigh', 0.5);
+
+        // --- 4. Santa Claus Sitting in the Sleigh ---
+        // Plump crimson-rose coat torso
+        sampleEllipse(-66, -6, 11, 13, 42, 1, 1.22, 0.94, 'santa', 0.52);
+        // White fur coat vertical trim & gold belt spark
+        sampleSeg([-60, -14], [-59, 4], 9, 2, 1.15, 0.94, 'santa', 0.6);
+        sampleSeg([-74, -2], [-57, -1], 8, 0, 1.18, 0.94, 'santa', 0.5);
+        // Head + fluffy white beard
+        sampleEllipse(-63, -21, 6.2, 6.2, 18, 3, 1.08, 0.90, 'santa', 0.55);
+        sampleEllipse(-59, -15, 6.2, 5.2, 22, 2, 1.24, 0.98, 'santa', 0.5);
+        // Santa hat brim + sweeping red-pink cone
+        sampleSeg([-71, -24], [-56, -24], 10, 2, 1.32, 0.98, 'santa', 0.7);
+        sampleQuad([-68, -25], [-66, -34], [-79, -27], 16, 1, 1.25, 0.96, 'santa', 0.9);
+        sampleQuad([-58, -25], [-64, -32], [-78, -26], 14, 1, 1.18, 0.92, 'santa', 0.8);
+        // Raised arm holding the golden reins
+        sampleQuad([-60, -10], [-51, -12], [-43, -15], 12, 1, 1.15, 0.92, 'santa', 0.8);
+        pushPt(-43, -15, 2, 1.45, 0.98, 'santa', 0.4); // gloved hand holding reins
+
+        // --- 5. Two Majestic Galloping Moose / Reindeer in Front ---
+        const deerSpecs = [
+          { id: 'deer0', cx: 34, cy: 4, sc: 0.94, phase: 0.0, isLead: false },
+          { id: 'deer1', cx: 102, cy: -4, sc: 1.00, phase: 1.75, isLead: true }
+        ];
+        for (const d of deerSpecs) {
+          const sx = (lx) => d.cx + lx * d.sc;
+          const sy = (ly) => d.cy + ly * d.sc;
+          const g = d.id;
+          // Sculpted body (chest -> waist -> haunches)
+          sampleEllipse(sx(-1), sy(0), 19 * d.sc, 7.6 * d.sc, 44, 3, 1.16, 0.88, g, 0.58);
+          sampleEllipse(sx(11), sy(-2), 8.5 * d.sc, 8.2 * d.sc, 18, 3, 1.18, 0.90, g, 0.55);
+          sampleEllipse(sx(-14), sy(0), 7.8 * d.sc, 7.2 * d.sc, 16, 3, 1.14, 0.86, g, 0.55);
+          // Perky tail
+          sampleSeg([sx(-20), sy(-2)], [sx(-26), sy(-8)], 6, 2, 1.05, 0.86, g, 0.6);
+          // Graceful arched neck
+          sampleQuad([sx(10), sy(-4)], [sx(18), sy(-11)], [sx(22), sy(-20)], 16, 3, 1.18, 0.92, g, 1.2);
+          sampleQuad([sx(15), sy(-1)], [sx(22), sy(-9)], [sx(24), sy(-18)], 14, 3, 1.12, 0.88, g, 1.0);
+          // Head & moose/reindeer snout
+          sampleEllipse(sx(26), sy(-20), 7.5 * d.sc, 4.2 * d.sc, 18, 3, 1.14, 0.92, g, 0.6);
+          sampleSeg([sx(20), sy(-23)], [sx(16), sy(-28)], 5, 3, 1.0, 0.85, g, 0.5); // ear
+          // Golden collar / harness
+          sampleSeg([sx(10), sy(-7)], [sx(15), sy(3)], 8, 0, 1.32, 0.98, g, 0.6);
+          // Iconic branching moose/reindeer antlers in bright champagne gold
+          sampleQuad([sx(22), sy(-23)], [sx(19), sy(-34)], [sx(10), sy(-42)], 16, 0, 1.22, 0.98, g, 0.6);
+          sampleSeg([sx(20), sy(-31)], [sx(27), sy(-36)], 7, 0, 1.12, 0.95, g, 0.5);
+          sampleSeg([sx(16), sy(-36)], [sx(21), sy(-44)], 7, 2, 1.12, 0.95, g, 0.5);
+          sampleSeg([sx(13), sy(-39)], [sx(14), sy(-46)], 6, 0, 1.06, 0.92, g, 0.5);
+          // Second offset antler for rich 3D silhouette
+          sampleQuad([sx(24), sy(-23)], [sx(28), sy(-33)], [sx(25), sy(-42)], 13, 0, 1.12, 0.92, g, 0.5);
+          sampleSeg([sx(27), sy(-32)], [sx(33), sy(-36)], 6, 2, 1.05, 0.90, g, 0.4);
+        }
+
+        return { pts, deerSpecs };
+      })();
+
+      function drawSantaSleigh(ctx, dt, elapsed, palette) {
+        const skyVis = introActive ? smoothstepJS(INTRO_OPEN_TIME + 0.8, INTRO_SPIRAL_END + 0.4, introElapsed) : 1.0;
+        if (skyVis <= 0.02) return;
+
+        santaCycleElapsed += dt;
+        const totalCycle = SANTA_FLY_DURATION + SANTA_PAUSE_DURATION;
+        if (santaCycleElapsed >= totalCycle) {
+          santaCycleElapsed -= totalCycle;
+          santaPassCount++;
+          santaDirection = (santaPassCount % 2 === 0) ? 1 : -1;
+          santaFlightHistory.length = 0;
+        }
+
+        const isPortrait = width < height;
+        const scale = isPortrait
+          ? Math.max(0.56, Math.min(0.84, width / 470))
+          : Math.max(0.78, Math.min(1.16, width / 1180));
+        const masterFade = skyVis * clamp01(1 - morphProgress * 0.9);
+        if (masterFade <= 0.02) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Age existing curved flight-streak ribbon points & draw luminous tapered sky streaks
+        const MAX_STREAK_AGE = 1.95;
+        for (let i = santaFlightHistory.length - 1; i >= 0; i--) {
+          santaFlightHistory[i].age += dt;
+          if (santaFlightHistory[i].age >= MAX_STREAK_AGE) {
+            santaFlightHistory.splice(i, 1);
+          }
+        }
+        if (santaFlightHistory.length >= 2) {
+          const drawRibbon = (keyX, keyY, rgb, maxW, maxAlpha, waveAmp = 0, waveFreq = 0) => {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            for (let i = 1; i < santaFlightHistory.length; i++) {
+              const prev = santaFlightHistory[i - 1];
+              const curr = santaFlightHistory[i];
+              const t0 = 1 - prev.age / MAX_STREAK_AGE;
+              const t1 = 1 - curr.age / MAX_STREAK_AGE;
+              const tm = Math.max(0, (t0 + t1) * 0.5);
+              if (tm <= 0.01) continue;
+              const fade = Math.pow(tm, 1.75) * maxAlpha * masterFade;
+              const w0 = waveAmp ? Math.sin(elapsed * 4.2 + prev.age * waveFreq) * waveAmp * (1 - t0) : 0;
+              const w1 = waveAmp ? Math.sin(elapsed * 4.2 + curr.age * waveFreq) * waveAmp * (1 - t1) : 0;
+              ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${fade.toFixed(3)})`;
+              ctx.lineWidth = Math.max(0.35, maxW * Math.pow(tm, 1.15) * scale);
+              ctx.beginPath();
+              ctx.moveTo(prev[keyX], prev[keyY] + w0);
+              ctx.lineTo(curr[keyX], curr[keyY] + w1);
+              ctx.stroke();
+            }
+          };
+          // Soft luminous outer aura under the main sleigh runner flight streak
+          drawRibbon('rx', 'ry', [255, 212, 128], 6.4, 0.22, 0, 0);
+          // Crisp golden-white main runner streak
+          drawRibbon('rx', 'ry', [255, 246, 208], 2.1, 0.78, 0, 0);
+          // Delicate mid-air starlight hairline streak
+          drawRibbon('mx', 'my', [255, 238, 250], 1.25, 0.44, 3.2 * scale, 7.5);
+          // Upper rosy-gold wind-shear ribbon trailing behind Santa's hat & sleigh backrest
+          drawRibbon('ux', 'uy', [255, 178, 214], 1.75, 0.50, 4.8 * scale, 6.2);
+        }
+
+        // Update & draw staggered fine glowing air-stream scratch wisps (飞行流光划痕)
+        for (let i = santaWindWisps.length - 1; i >= 0; i--) {
+          const ws = santaWindWisps[i];
+          ws.life += dt;
+          if (ws.life >= ws.maxLife) { santaWindWisps.splice(i, 1); continue; }
+          ws.x += ws.vx * dt;
+          ws.y += ws.vy * dt;
+          const u = ws.life / ws.maxLife;
+          const fade = Math.sin(u * Math.PI) * ws.al * masterFade;
+          if (fade <= 0.01) continue;
+          const len = ws.len * (0.55 + 0.45 * Math.sin(u * Math.PI));
+          const x2 = ws.x - ws.dx * len;
+          const y2 = ws.y - ws.dy * len;
+          const grad = ctx.createLinearGradient(ws.x, ws.y, x2, y2);
+          grad.addColorStop(0, `rgba(${ws.rgb[0]}, ${ws.rgb[1]}, ${ws.rgb[2]}, ${fade.toFixed(3)})`);
+          grad.addColorStop(0.45, `rgba(${ws.rgb[0]}, ${ws.rgb[1]}, ${ws.rgb[2]}, ${(fade * 0.48).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${ws.rgb[0]}, ${ws.rgb[1]}, ${ws.rgb[2]}, 0)`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = ws.w * scale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ws.x, ws.y);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        // Update & draw trailing magic stardust sparks even during short pauses
+        for (let i = santaTrailSparks.length - 1; i >= 0; i--) {
+          const sp = santaTrailSparks[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) { santaTrailSparks.splice(i, 1); continue; }
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 12 * dt;
+          sp.vx *= Math.pow(0.55, dt);
+          const u = sp.life / sp.maxLife;
+          const a = Math.pow(1 - u, 1.45) * sp.al * masterFade;
+          const d = sp.sz * (1 - u * 0.45);
+          const sprite = santaSprites[sp.col] || santaSprites[0];
+          ctx.globalAlpha = a;
+          ctx.drawImage(sprite, sp.x - d, sp.y - d, d * 2, d * 2);
+          if (sp.cross && u < 0.65) {
+            const arm = d * 1.65;
+            ctx.strokeStyle = '#fff9e6';
+            ctx.lineWidth = 0.8;
+            ctx.globalAlpha = a * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(sp.x - arm, sp.y); ctx.lineTo(sp.x + arm, sp.y);
+            ctx.moveTo(sp.x, sp.y - arm); ctx.lineTo(sp.x, sp.y + arm);
+            ctx.stroke();
+          }
+        }
+
+        if (santaCycleElapsed > SANTA_FLY_DURATION) {
+          ctx.restore();
+          return;
+        }
+
+        const p = clamp01(santaCycleElapsed / SANTA_FLY_DURATION);
+        const margin = 175 * scale;
+        const sx = santaDirection === 1
+          ? (-margin + p * (width + margin * 2))
+          : (width + margin - p * (width + margin * 2));
+        // Graceful arching flight high across the starry night sky
+        const baseSkyY = isPortrait ? height * 0.23 : height * 0.19;
+        const arcLift = Math.sin(p * Math.PI) * (isPortrait ? height * 0.065 : height * 0.08);
+        const bob = Math.sin(elapsed * 2.1) * 4.5 * scale;
+        const sy = baseSkyY - arcLift + bob;
+        // Slight nose-up pitch climbing into the sky, leveling & dipping gently as he glides across
+        const slopePitch = -Math.cos(p * Math.PI) * 0.14 * santaDirection;
+        const edgeFade = smoothstepJS(0.0, 0.08, p) * smoothstepJS(1.0, 0.92, p);
+        const vis = edgeFade * masterFade;
+
+        const dir = santaDirection;
+        const cosA = Math.cos(slopePitch);
+        const sinA = Math.sin(slopePitch);
+        function toScreen(lx, ly) {
+          const fx = lx * dir * scale;
+          const fy = ly * scale;
+          return {
+            x: sx + fx * cosA - fy * sinA,
+            y: sy + fx * sinA + fy * cosA
+          };
+        }
+
+        // Record smooth trajectory points for the glowing flight-streak ribbons behind sleigh
+        const sleighBobCur = Math.sin(elapsed * 3.6) * 1.4;
+        const runnerTail = toScreen(-122, 23 + sleighBobCur);
+        const midTail = toScreen(-120, 6 + sleighBobCur);
+        const upperTail = toScreen(-118, -14 + sleighBobCur);
+        const lastHist = santaFlightHistory[santaFlightHistory.length - 1];
+        if (!lastHist || Math.hypot(runnerTail.x - lastHist.rx, runnerTail.y - lastHist.ry) >= 4.0) {
+          santaFlightHistory.push({
+            rx: runnerTail.x, ry: runnerTail.y,
+            mx: midTail.x, my: midTail.y,
+            ux: upperTail.x, uy: upperTail.y,
+            age: 0
+          });
+          if (santaFlightHistory.length > 90) santaFlightHistory.shift();
+        }
+
+        // Spawn crisp air-stream scratch wisps trailing off the sleigh & galloping hooves
+        if (vis > 0.15 && santaWindWisps.length < 22 && Math.random() < Math.min(0.65, dt * 16)) {
+          const fromDeer = Math.random() < 0.38;
+          const origin = fromDeer
+            ? toScreen(18 + Math.random() * 88, -6 + Math.random() * 26)
+            : toScreen(-126 - Math.random() * 14, -18 + Math.random() * 44);
+          const tanLen = Math.hypot(dir * cosA, dir * sinA) || 1;
+          const dx = (dir * cosA) / tanLen;
+          const dy = (dir * sinA) / tanLen;
+          const wPalette = Math.random() < 0.52
+            ? [255, 236, 174]
+            : (Math.random() < 0.55 ? [255, 248, 255] : [255, 182, 220]);
+          santaWindWisps.push({
+            x: origin.x,
+            y: origin.y,
+            dx,
+            dy,
+            vx: -dx * (26 + Math.random() * 34) * scale,
+            vy: -dy * (26 + Math.random() * 34) * scale + (Math.random() - 0.5) * 6,
+            len: (32 + Math.random() * 52) * scale,
+            w: 0.9 + Math.random() * 0.95,
+            al: 0.42 + Math.random() * 0.38,
+            rgb: wPalette,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.55
+          });
+        }
+
+        // Spawn gentle golden fairy-dust trail behind sleigh runners & lead hooves
+        if (vis > 0.15 && santaTrailSparks.length < 130) {
+          for (let k = 0; k < 2; k++) {
+            const emit = k === 0
+              ? toScreen(-120 + (Math.random() - 0.5) * 14, 21 + (Math.random() - 0.5) * 8)
+              : toScreen(-58 + Math.random() * 140, 14 + (Math.random() - 0.5) * 14);
+            santaTrailSparks.push({
+              x: emit.x,
+              y: emit.y,
+              vx: -dir * (14 + Math.random() * 24),
+              vy: 4 + Math.random() * 14,
+              life: 0,
+              maxLife: 0.9 + Math.random() * 1.15,
+              sz: (2.2 + Math.random() * 2.8) * scale,
+              al: k === 0 ? 0.85 : 0.58,
+              col: Math.random() < 0.65 ? 0 : (Math.random() < 0.55 ? 2 : 1),
+              cross: Math.random() < 0.16
+            });
+          }
+        }
+
+        // Subtle warm starry aura behind the sleigh & reindeer
+        const auraPos = toScreen(-8, -2);
+        const auraR = 135 * scale;
+        const aura = ctx.createRadialGradient(auraPos.x, auraPos.y, 4, auraPos.x, auraPos.y, auraR);
+        aura.addColorStop(0, `rgba(${palette.starHalo[0]}, ${palette.starHalo[1]}, ${palette.starHalo[2]}, ${(0.12 * vis).toFixed(3)})`);
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(auraPos.x, auraPos.y, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const ptBase = 2.55 * scale;
+
+        // 1. Draw static-structure stardust particles (sleigh, gifts, Santa, reindeer bodies & antlers)
+        const deerBob0 = Math.sin(elapsed * 7.2 + 0.0) * 2.8;
+        const deerBob1 = Math.sin(elapsed * 7.2 + 1.75) * 2.8;
+        const sleighBob = Math.sin(elapsed * 3.6) * 1.4;
+        const modelPts = SANTA_SLEIGH_MODEL.pts;
+        for (let i = 0; i < modelPts.length; i++) {
+          const pt = modelPts[i];
+          const dy = pt.group === 'deer0' ? deerBob0 : (pt.group === 'deer1' ? deerBob1 : sleighBob);
+          const pos = toScreen(pt.x, pt.y + dy);
+          const tw = 0.68 + 0.32 * Math.sin(elapsed * pt.tw + pt.ph);
+          const d = ptBase * pt.sz * (0.88 + 0.22 * tw);
+          ctx.globalAlpha = pt.al * tw * vis;
+          ctx.drawImage(santaSprites[pt.col], pos.x - d, pos.y - d, d * 2, d * 2);
+        }
+
+        // 2. Fluttering Santa hat pom-pom
+        const pomPos = toScreen(-80, -24 + sleighBob + Math.sin(elapsed * 6.4) * 2.2);
+        const pomR = 4.6 * scale;
+        ctx.globalAlpha = 0.98 * vis;
+        ctx.drawImage(santaSprites[2], pomPos.x - pomR, pomPos.y - pomR, pomR * 2, pomR * 2);
+
+        // 3. Animated galloping particle legs + Rudolph's glowing crimson nose on lead reindeer
+        for (let dIdx = 0; dIdx < SANTA_SLEIGH_MODEL.deerSpecs.length; dIdx++) {
+          const d = SANTA_SLEIGH_MODEL.deerSpecs[dIdx];
+          const gPhase = elapsed * 7.2 + d.phase;
+          const dBob = Math.sin(gPhase) * 2.8;
+          const legPairs = [
+            { hipX: 11, hipY: 4, ph: gPhase, isFront: true },
+            { hipX: 8, hipY: 4.5, ph: gPhase + 0.55, isFront: true },
+            { hipX: -14, hipY: 4.5, ph: gPhase + Math.PI, isFront: false },
+            { hipX: -17, hipY: 5, ph: gPhase + Math.PI + 0.55, isFront: false }
+          ];
+          for (let l = 0; l < legPairs.length; l++) {
+            const lp = legPairs[l];
+            const swing = Math.sin(lp.ph);
+            const lift = Math.max(0, Math.cos(lp.ph));
+            const hx = d.cx + lp.hipX * d.sc;
+            const hy = d.cy + lp.hipY * d.sc + dBob;
+            const kneeAngle = lp.isFront ? (0.45 + swing * 0.72) : (-0.38 + swing * 0.68);
+            const kx = hx + Math.sin(kneeAngle) * 11 * d.sc;
+            const ky = hy + Math.cos(kneeAngle) * 11 * d.sc - lift * 2.2 * d.sc;
+            const shinAngle = lp.isFront ? (kneeAngle - 0.55 * lift - 0.15) : (kneeAngle - 0.45 * (1 - lift));
+            const fx = kx + Math.sin(shinAngle) * 11 * d.sc;
+            const fy = ky + Math.cos(shinAngle) * 11 * d.sc;
+
+            for (let s = 0; s <= 7; s++) {
+              const t = s / 7;
+              const lx = t < 0.5
+                ? (hx + (kx - hx) * (t * 2))
+                : (kx + (fx - kx) * ((t - 0.5) * 2));
+              const ly = t < 0.5
+                ? (hy + (ky - hy) * (t * 2))
+                : (ky + (fy - ky) * ((t - 0.5) * 2));
+              const pos = toScreen(lx, ly);
+              const dSz = ptBase * (s === 7 ? 1.15 : 0.92);
+              const colIdx = s === 7 ? 0 : 3;
+              ctx.globalAlpha = (s === 7 ? 0.95 : 0.80) * vis;
+              ctx.drawImage(santaSprites[colIdx], pos.x - dSz, pos.y - dSz, dSz * 2, dSz * 2);
+            }
+          }
+
+          // Rudolph's warm glowing red-gold nose beacon on the lead reindeer
+          if (d.isLead) {
+            const nosePos = toScreen(d.cx + 34.5 * d.sc, d.cy - 18.5 * d.sc + dBob);
+            const pulse = 0.82 + 0.18 * Math.sin(elapsed * 8.0);
+            const nr = 6.2 * scale * pulse;
+            ctx.globalAlpha = 0.98 * vis;
+            ctx.drawImage(santaSprites[1], nosePos.x - nr, nosePos.y - nr, nr * 2, nr * 2);
+            const nc = 2.8 * scale;
+            ctx.drawImage(santaSprites[2], nosePos.x - nc, nosePos.y - nc, nc * 2, nc * 2);
+          }
+        }
+
+        // 4. Shimmering Golden Particle Reins connecting Santa's hand to both reindeer
+        const hand = { x: -43, y: -15 + sleighBob };
+        const collar0 = { x: 34 + 12 * 0.94, y: 4 - 2 * 0.94 + deerBob0 };
+        const collar1 = { x: 102 + 12, y: -4 - 2 + deerBob1 };
+        const reinSpans = [
+          [hand, { x: (hand.x + collar0.x) * 0.5, y: (hand.y + collar0.y) * 0.5 + 8 + Math.sin(elapsed * 5.2) * 1.8 }, collar0, 26],
+          [collar0, { x: (collar0.x + collar1.x) * 0.5, y: (collar0.y + collar1.y) * 0.5 + 6 + Math.sin(elapsed * 5.2 + 1.2) * 1.6 }, collar1, 22]
+        ];
+        for (const [r0, rc, r1, steps] of reinSpans) {
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const inv = 1 - t;
+            const rx = inv * inv * r0.x + 2 * inv * t * rc.x + t * t * r1.x;
+            const ry = inv * inv * r0.y + 2 * inv * t * rc.y + t * t * r1.y;
+            const pos = toScreen(rx, ry);
+            const tw = 0.55 + 0.45 * Math.sin(elapsed * 6.0 - i * 0.45);
+            const dSz = ptBase * 0.78 * (0.85 + 0.25 * tw);
+            ctx.globalAlpha = 0.84 * tw * vis;
+            ctx.drawImage(santaSprites[0], pos.x - dSz, pos.y - dSz, dSz * 2, dSz * 2);
+          }
+        }
+
+        ctx.restore();
+      }
+
       // Two little figures sitting under the Christmas tree, leaning against the trunk & gazing up at the stars
       const COUPLE_FLOOR_Y = -1.78;
       const COUPLE_ANCHOR_ANG = 1.84;
@@ -6881,6 +7341,7 @@
         }
 
         drawNightSkyAndMeteors(fxCtx, dt, elapsed, palette);
+        drawSantaSleigh(fxCtx, dt, elapsed, palette);
         drawStargazerCouple(fxCtx, palette, dt, elapsed, curRevealH);
         drawHangingPhotos(fxCtx, palette, elapsed, curRevealH);
 
