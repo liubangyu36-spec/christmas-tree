@@ -210,7 +210,7 @@
     #share-modal.hidden { display: none; }
 
     .share-dialog {
-      width: min(680px, 100%);
+      width: min(356px, 100%);
       max-height: 100%;
       overflow-y: auto;
       border-radius: 22px;
@@ -253,107 +253,32 @@
     }
     .share-close:hover { background: rgba(255, 255, 255, 0.14); }
 
-    .share-body {
-      display: grid;
-      grid-template-columns: 1.08fr 0.92fr;
-      gap: 18px;
-      align-items: start;
+    .share-header .share-close {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
     }
-    @media (max-width: 640px) {
-      .share-dialog { padding: 14px 14px 16px; border-radius: 18px; }
-      .share-body { grid-template-columns: 1fr; gap: 14px; }
-    }
-
-    .share-form {
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-    .field-label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: rgba(246, 222, 236, 0.78);
-      margin-bottom: 5px;
-    }
-    .field-input {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 214, 236, 0.18);
-      background: rgba(255, 255, 255, 0.06);
-      color: #fff6fb;
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.18s ease, background 0.18s ease;
-    }
-    .field-input:focus {
-      border-color: rgba(255, 214, 152, 0.65);
-      background: rgba(255, 255, 255, 0.09);
-    }
-    .field-input::placeholder { color: rgba(244, 212, 230, 0.42); }
-
-    .share-theme-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .share-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: rgba(248, 228, 240, 0.84);
-      cursor: pointer;
-      user-select: none;
-    }
-    .share-check input {
-      accent-color: #f6c76b;
-      width: 15px;
-      height: 15px;
-      cursor: pointer;
-    }
-
-    .share-note {
-      font-size: 11px;
-      line-height: 1.5;
-      color: rgba(255, 224, 186, 0.82);
-      background: rgba(245, 201, 110, 0.08);
-      border: 1px solid rgba(245, 201, 110, 0.22);
-      border-radius: 10px;
-      padding: 7px 10px;
-    }
-    .share-note.hidden { display: none; }
 
     .share-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 2px;
+      margin-top: 16px;
     }
     .share-actions .pill-btn {
-      padding: 8px 12px;
-      font-size: 12.5px;
-    }
-    .share-actions .full-span {
-      grid-column: 1 / -1;
+      min-height: 44px;
+      padding: 8px;
+      font-size: 13px;
     }
 
-    .poster-pane {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
     .poster-frame {
-      width: min(244px, 68vw);
+      width: min(232px, 100%, 48vh);
+      width: min(232px, 100%, 48dvh);
       aspect-ratio: 600 / 780;
-      border-radius: 16px;
+      margin: 0 auto;
+      border-radius: 14px;
       overflow: hidden;
-      border: 1px solid rgba(255, 218, 178, 0.28);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+      border: 1px solid rgba(255, 218, 178, 0.24);
       background: #0b0510;
     }
     #share-poster-img {
@@ -364,12 +289,6 @@
       -webkit-touch-callout: default;
       user-select: auto;
       -webkit-user-select: auto;
-    }
-    .poster-tip {
-      font-size: 11.5px;
-      color: rgba(246, 222, 236, 0.72);
-      text-align: center;
-      line-height: 1.4;
     }
 
     /* Photo Ornament Manager & Polaroid Lightbox Modals */
@@ -946,13 +865,14 @@
           </svg>
           <span id="btn-photos-label">照片</span>
         </button>
-        <button id="btn-share" type="button" class="pill-btn share-accent" title="定制专属祝福并生成二维码分享给好友">
+        <button id="btn-share" type="button" class="pill-btn share-accent" title="复制链接或保存微信二维码">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
             <path d="m8.6 13.5 6.8 4m0-11-6.8 4"/>
           </svg>
           <span>分享</span>
         </button>
+        <button id="btn-export-html" type="button" class="pill-btn" title="打包当前圣诞树、照片与音乐为单个网页">导出网页</button>
       </div>
     </div>
   </aside>
@@ -999,58 +919,15 @@
   <div id="share-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
     <div class="share-dialog">
       <div class="share-header">
-        <h2 id="share-modal-title" class="share-title">定制专属圣诞树 · 分享给好友</h2>
+        <h2 id="share-modal-title" class="share-title">分享圣诞树</h2>
         <button id="btn-share-close" type="button" class="share-close" aria-label="关闭">&times;</button>
       </div>
-      <div class="share-body">
-        <div class="share-form">
-          <div>
-            <div class="field-label"><span>圣诞祝福语</span><span>点亮树顶星星后随烟花出现</span></div>
-            <input id="share-msg" class="field-input" type="text" maxlength="36" placeholder="例如：圣诞快乐，愿你永远闪闪发光" />
-          </div>
-          <div>
-            <div class="field-label"><span>署名（选填）</span><span>显示在祝福语下方</span></div>
-            <input id="share-from" class="field-input" type="text" maxlength="16" placeholder="例如：小美 / 你的名字" />
-          </div>
-          <div>
-            <div class="field-label"><span>星河配色</span></div>
-            <div class="share-theme-row">
-              <button type="button" data-share-theme="pinkgold" class="pill-btn share-theme-btn">
-                <span class="swatch" style="background: linear-gradient(135deg, #ffd6ee, #f6c76b);"></span><span>粉金星河</span>
-              </button>
-              <button type="button" data-share-theme="emeraldgold" class="pill-btn share-theme-btn">
-                <span class="swatch" style="background: linear-gradient(135deg, #ffe28a, #34d399);"></span><span>鎏金暖松</span>
-              </button>
-              <button type="button" data-share-theme="icegalaxy" class="pill-btn share-theme-btn">
-                <span class="swatch" style="background: linear-gradient(135deg, #e0f7ff, #60a5fa);"></span><span>冰蓝星海</span>
-              </button>
-            </div>
-          </div>
-          <label class="share-check">
-            <input id="share-clean" type="checkbox" checked />
-            <span>纯净贺卡模式（好友打开默认隐藏工具栏，右下角保留「制作同款」）</span>
-          </label>
-          <div id="share-base-wrap" class="hidden">
-            <div class="field-label"><span>已部署的公网网址（选填）</span><span>本地打开时填写即可生成微信扫码图</span></div>
-            <input id="share-base-url" class="field-input" type="url" placeholder="https://你的域名/" />
-          </div>
-          <div id="share-local-note" class="share-note hidden">
-            <strong>如何生成好友微信可直接扫码的二维码：</strong>点下方「导出含照片微信部署页」得到 <code>index.html</code>，拖入免费 HTTPS 空间（EdgeOne Pages / Netlify Drop / Cloudflare Pages / GitHub Pages），再将公网 <code>https://</code> 网址填到上方或直接打开它，即可长按/保存真实微信扫码海报！
-          </div>
-          <div class="share-actions">
-            <button id="btn-copy-link" type="button" class="pill-btn primary">复制专属链接</button>
-            <button id="btn-save-poster" type="button" class="pill-btn">保存微信二维码海报</button>
-            <button id="btn-export-html" type="button" class="pill-btn share-accent full-span" title="打包当前祝福、配色与全部已上传照片为单个 index.html">导出含照片微信部署页 (index.html)</button>
-            <button id="btn-apply-preview" type="button" class="pill-btn full-span">应用并预览我的专属贺卡（可点微信右上角直接转发）</button>
-          </div>
-        </div>
-
-        <div class="poster-pane">
-          <div class="poster-frame">
-            <img id="share-poster-img" alt="专属圣诞树扫码海报" />
-          </div>
-          <div class="poster-tip">微信内<strong>长按上方海报</strong>可直接发送给好友或保存<br/>好友扫码后也可点击「制作同款」继续转发</div>
-        </div>
+      <div class="poster-frame">
+        <img id="share-poster-img" alt="圣诞树微信扫码海报" />
+      </div>
+      <div class="share-actions">
+        <button id="btn-copy-link" type="button" class="pill-btn primary">复制链接</button>
+        <button id="btn-save-poster" type="button" class="pill-btn">保存微信二维码</button>
       </div>
     </div>
   </div>
@@ -4885,53 +4762,30 @@
       // ---------- Custom Friend-to-Friend Share & Live Christmas QR Poster Modal ----------
       const shareModal = document.getElementById('share-modal');
       const btnShareClose = document.getElementById('btn-share-close');
-      const shareMsgInput = document.getElementById('share-msg');
-      const shareFromInput = document.getElementById('share-from');
-      const shareCleanCheck = document.getElementById('share-clean');
-      const shareThemeBtns = document.querySelectorAll('.share-theme-btn');
-      const shareBaseWrap = document.getElementById('share-base-wrap');
-      const shareBaseInput = document.getElementById('share-base-url');
-      const shareLocalNote = document.getElementById('share-local-note');
       const sharePosterImg = document.getElementById('share-poster-img');
       const btnCopyLink = document.getElementById('btn-copy-link');
       const btnSavePoster = document.getElementById('btn-save-poster');
       const btnExportHtml = document.getElementById('btn-export-html');
-      const btnApplyPreview = document.getElementById('btn-apply-preview');
 
-      const SHARE_BASE_STORAGE_KEY = 'xmas_tree_share_base_v1';
-      try {
-        const savedBase = localStorage.getItem(SHARE_BASE_STORAGE_KEY);
-        if (savedBase && shareBaseInput && !shareBaseInput.value) shareBaseInput.value = savedBase;
-      } catch (_) {}
-
-      let shareDraftTheme = activeThemeKey;
       let latestPosterDataUrl = '';
-      const isPublicHttp = /^https?:$/i.test(window.location.protocol) && !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname);
-
-      function getShareBaseUrl() {
-        const custom = shareBaseInput.value.trim();
-        if (custom && /^https?:\/\//i.test(custom)) return custom.split('?')[0].split('#')[0];
-        if (isPublicHttp) {
-          return window.location.origin + window.location.pathname;
-        }
-        return 'https://liubangyu36-spec.github.io/christmas-tree/';
-      }
+      let shareLink = '';
 
       function buildShareUrl() {
-        const msg = shareMsgInput.value.trim() || 'Merry Christmas';
-        const from = shareFromInput.value.trim();
-        const clean = shareCleanCheck.checked;
-        const base = getShareBaseUrl();
-        const packed = encodeSharePayload(msg, from, shareDraftTheme, clean);
-        return packed ? `${base}?s=${packed}` : base;
+        const isPublicHttp = /^https?:$/i.test(window.location.protocol) && !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname);
+        const base = isPublicHttp
+          ? window.location.origin + window.location.pathname
+          : 'https://liubangyu36-spec.github.io/christmas-tree/';
+        const msg = greetingText.trim() || 'Merry Christmas';
+        if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold') return base + '?clean=1';
+        const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true);
+        return packed ? base + '?s=' + packed : base + '?clean=1';
       }
 
-      function renderSharePoster() {
-        const url = buildShareUrl();
+      function renderSharePoster(url) {
         const qr = encodeQRMatrix(url);
-        const pal = PALETTES[shareDraftTheme] || PALETTES.pinkgold;
-        const msg = shareMsgInput.value.trim() || 'Merry Christmas';
-        const from = shareFromInput.value.trim();
+        const pal = PALETTES[activeThemeKey] || PALETTES.pinkgold;
+        const msg = greetingText.trim() || 'Merry Christmas';
+        const from = greetingFrom;
 
         const W = 600, H = 780, S = 1.5;
         const c = document.createElement('canvas');
@@ -4958,9 +4812,9 @@
 
         // 1. Deep starry night background gradient
         const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-        if (shareDraftTheme === 'emeraldgold') {
+        if (activeThemeKey === 'emeraldgold') {
           bgGrad.addColorStop(0, '#040d09'); bgGrad.addColorStop(0.55, '#081912'); bgGrad.addColorStop(1, '#020705');
-        } else if (shareDraftTheme === 'icegalaxy') {
+        } else if (activeThemeKey === 'icegalaxy') {
           bgGrad.addColorStop(0, '#040b18'); bgGrad.addColorStop(0.55, '#09162b'); bgGrad.addColorStop(1, '#02060e');
         } else {
           bgGrad.addColorStop(0, '#09030d'); bgGrad.addColorStop(0.55, '#15071c'); bgGrad.addColorStop(1, '#040106');
@@ -5191,9 +5045,9 @@
         ctx.restore();
 
         // 5. Sleek Compact QR Code Badge nestled neatly beside the Christmas Tree (Bottom-Right)
-        const cardSize = 158;
-        const cardX = 396;
-        const cardY = 456;
+        const cardSize = 146;
+        const cardX = 402;
+        const cardY = 462;
         ctx.save();
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
@@ -5211,7 +5065,7 @@
         ctx.fillText('微信扫一扫', cardX + cardSize * 0.5, cardY + cardSize + 24);
         ctx.fillStyle = 'rgba(246, 222, 236, 0.70)';
         ctx.font = '400 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-        ctx.fillText('拆开圣诞礼盒', cardX + cardSize * 0.5, cardY + cardSize + 47);
+        ctx.fillText('点圣诞树播放音乐', cardX + cardSize * 0.5, cardY + cardSize + 47);
 
         // Delicate bottom footer whisper
         ctx.fillStyle = 'rgba(246, 222, 236, 0.54)';
@@ -5270,10 +5124,10 @@
           caption: p.caption || ''
         }));
         const preset = {
-          msg: shareMsgInput.value.trim() || 'Merry Christmas',
-          from: shareFromInput.value.trim(),
-          theme: shareDraftTheme,
-          clean: shareCleanCheck.checked,
+          msg: greetingText.trim() || 'Merry Christmas',
+          from: greetingFrom,
+          theme: activeThemeKey,
+          clean: true,
           ver: Date.now().toString(36),
           photos: customPhotos
         };
@@ -5318,86 +5172,66 @@
         return { html, photoCount: customPhotos.length };
       }
 
-      function syncShareThemeButtons() {
-        shareThemeBtns.forEach((b) => setButtonState(b, b.dataset.shareTheme === shareDraftTheme));
-      }
-
       function openShareModal() {
-        shareDraftTheme = activeThemeKey;
-        shareMsgInput.value = greetingText;
-        shareFromInput.value = greetingFrom;
-        shareCleanCheck.checked = true;
-        shareBaseWrap.classList.toggle('hidden', isPublicHttp);
-        shareLocalNote.classList.toggle('hidden', isPublicHttp);
-        const customCnt = treePhotos.filter((p) => !p.isSample).length;
-        if (btnExportHtml) {
-          btnExportHtml.textContent = customCnt > 0
-            ? `导出含 ${customCnt} 张照片的微信部署页 (index.html)`
-            : '导出专属微信部署页 (index.html)';
-        }
-        syncShareThemeButtons();
-        renderSharePoster();
+        shareLink = buildShareUrl();
+        renderSharePoster(shareLink);
         shareModal.classList.remove('hidden');
+        btnCopyLink.focus();
       }
 
       function closeShareModal() {
         shareModal.classList.add('hidden');
+        btnShare.focus();
       }
 
       btnShare.addEventListener('click', openShareModal);
       btnShareClose.addEventListener('click', closeShareModal);
       shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
-      shareModal.addEventListener('pointerdown', (e) => e.stopPropagation());
-
-      shareMsgInput.addEventListener('input', renderSharePoster);
-      shareFromInput.addEventListener('input', renderSharePoster);
-      shareCleanCheck.addEventListener('change', renderSharePoster);
-      shareBaseInput.addEventListener('input', () => {
-        try {
-          const val = shareBaseInput.value.trim();
-          if (val) localStorage.setItem(SHARE_BASE_STORAGE_KEY, val);
-          else localStorage.removeItem(SHARE_BASE_STORAGE_KEY);
-        } catch (_) {}
-        renderSharePoster();
-      });
-      shareThemeBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          shareDraftTheme = btn.dataset.shareTheme;
-          syncShareThemeButtons();
-          renderSharePoster();
-        });
-      });
-
-      btnCopyLink.addEventListener('click', async () => {
-        const url = buildShareUrl();
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(url);
-          } else {
-            const ta = document.createElement('textarea');
-            ta.value = url;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.focus(); ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-          }
-          showToast('已复制专属链接！去微信粘贴发给好友吧');
-        } catch (_) {
-          window.prompt('复制下方专属链接发给好友：', url);
+      shareModal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeShareModal();
+        if (e.key !== 'Tab') return;
+        const end = e.shiftKey ? btnShareClose : btnSavePoster;
+        if (document.activeElement === end) {
+          e.preventDefault();
+          (e.shiftKey ? btnSavePoster : btnShareClose).focus();
         }
       });
 
+      btnCopyLink.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(shareLink);
+            showToast('链接已复制');
+            return;
+          }
+        } catch (_) {}
+        const field = document.createElement('textarea');
+        field.value = shareLink;
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        shareModal.appendChild(field);
+        field.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (_) {
+          copied = false;
+        } finally {
+          field.remove();
+          btnCopyLink.focus();
+        }
+        if (copied) showToast('链接已复制');
+        else window.prompt('复制链接', shareLink);
+      });
+
       btnSavePoster.addEventListener('click', () => {
-        if (!latestPosterDataUrl) renderSharePoster();
         const a = document.createElement('a');
         a.href = latestPosterDataUrl;
         a.download = 'christmas-tree-wechat-qr.png';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        showToast('微信二维码海报已保存（微信内也可长按海报直接转发）');
+        if (/MicroMessenger/i.test(navigator.userAgent)) showToast('也可长按二维码保存或转发');
       });
 
       if (btnExportHtml) {
@@ -5427,25 +5261,6 @@
             : '已导出专属 index.html！拖入公网 HTTPS 托管即可生成微信扫码二维码');
         });
       }
-
-      btnApplyPreview.addEventListener('click', () => {
-        greetingText = shareMsgInput.value.trim() || 'Merry Christmas';
-        greetingFrom = shareFromInput.value.trim();
-        activeThemeKey = shareDraftTheme;
-        greetingInput.value = greetingText;
-        uploadPaletteUniform();
-        updatePageTitle();
-        try {
-          if (/^https?:$/i.test(window.location.protocol)) {
-            const packed = encodeSharePayload(greetingText, greetingFrom, activeThemeKey, shareCleanCheck.checked);
-            const nextUrl = packed ? `${window.location.pathname}?s=${packed}` : window.location.pathname;
-            window.history.replaceState(null, '', nextUrl);
-          }
-        } catch (_) {}
-        closeShareModal();
-        replayGiftIntro();
-        showToast('已应用专属祝福！点右上角可直接转发给微信好友');
-      });
 
       // ---------- Main Render Loop ----------
       let lastTime = performance.now(), elapsed = 0;
