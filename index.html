@@ -10,7 +10,7 @@
   <meta property="og:title" content="🎄 送你一棵星河粒子圣诞树" />
   <meta property="og:description" content="拆开星尘礼盒，点击树顶星星绽放专属烟花与圣诞祝福，还可以定制分享给好友" />
   <title>🎄 送你一棵星河粒子圣诞树 | Merry Christmas</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="./fonts/liujianmaocao/liujianmaocao.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -950,6 +950,13 @@
           </svg>
           <span id="btn-photos-label">照片</span>
         </button>
+        <button id="btn-make-mine" type="button" class="pill-btn" title="一键清空当前照片、祝福语和名字，重新制作你的专属圣诞树">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v3m0 12v3M3 12h3m12 0h3"/>
+            <path d="M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2Z"/>
+          </svg>
+          <span>做我的树</span>
+        </button>
         <button id="btn-export-html" type="button" class="pill-btn" title="打包当前圣诞树、照片与音乐为单个网页">导出网页</button>
       </div>
     </div>
@@ -968,7 +975,7 @@
         <div class="btn-group">
           <button id="btn-photo-add" type="button" class="pill-btn primary">+ 上传照片（可多选）</button>
           <button id="btn-photo-toggle" type="button" class="pill-btn">隐藏挂饰</button>
-          <button id="btn-photo-reset" type="button" class="pill-btn">恢复示例</button>
+          <button id="btn-photo-reset" type="button" class="pill-btn">清空重传</button>
         </div>
         <span id="photo-count-hint" class="photo-hint">最多可挂 12 个粒子礼物</span>
       </div>
@@ -2730,57 +2737,63 @@
         }
       }
 
-      // ---------- Cursive Calligraphy (草书) Particle Name System ----------
-      const PARTICLE_NAME_FONT_STACK = '"Liu Jian Mao Cao", "Long Cang", "STXingkai", "Xingkai SC", "FZShuTi", "Snell Roundhand", "Great Vibes", "Kaiti SC", "STKaiti", "KaiTi", cursive';
+      // ---------- Cursive Calligraphy (草书 · 刘建毛草) Particle Name System ----------
+      const PARTICLE_NAME_FONT_STACK = '"Liu Jian Mao Cao", "STXingkai", "Xingkai SC", "FZShuTi", "Snell Roundhand", "Great Vibes", "Kaiti SC", "STKaiti", "KaiTi", cursive';
       let particleNameCloud = null;
       let particleNameCacheKey = '';
       let particleNameActive = false;
       let particleNameElapsed = 0;
       let particleNameOrigin = { x: 0, y: 0 };
-      let particleNameFontsReady = false;
+      const particleNameFontRequested = new Set();
 
-      if (document.fonts) {
+      function ensureParticleNameFontLoaded(rawName) {
+        const text = (rawName || '').trim().slice(0, 16);
+        if (!text || !document.fonts || typeof document.fonts.load !== 'function') return;
+        if (particleNameFontRequested.has(text)) return;
+        particleNameFontRequested.add(text);
         try {
-          document.fonts.load('400 72px "Liu Jian Mao Cao"').then(() => {
-            particleNameFontsReady = true;
-            particleNameCacheKey = '';
-          }).catch(() => {});
-          document.fonts.ready.then(() => {
-            particleNameFontsReady = true;
-            particleNameCacheKey = '';
+          document.fonts.load('400 96px "Liu Jian Mao Cao"', text).then((loadedFaces) => {
+            if (loadedFaces && loadedFaces.length > 0) {
+              particleNameCacheKey = '';
+              if (greetingFrom.trim() === text) {
+                buildParticleNameCloud(text);
+              }
+            }
           }).catch(() => {});
         } catch (_) {}
+      }
+
+      if (greetingFrom.trim()) {
+        ensureParticleNameFontLoaded(greetingFrom);
       }
 
       function buildParticleNameCloud(rawName) {
         const text = (rawName || '').trim().slice(0, 16);
         if (!text) return null;
-        const hasCursiveWebFont = !!(document.fonts && (
-          document.fonts.check('400 56px "Liu Jian Mao Cao"') ||
-          document.fonts.check('400 56px "Long Cang"')
-        ));
-        const cacheKey = `${text}::${hasCursiveWebFont ? 'wf' : 'sys'}`;
+        ensureParticleNameFontLoaded(text);
+        const hasCursiveWebFont = !!(document.fonts && document.fonts.check('400 96px "Liu Jian Mao Cao"', text));
+        const cacheKey = `${text}::${hasCursiveWebFont ? 'ljmc' : 'sys'}`;
         if (particleNameCloud && particleNameCacheKey === cacheKey) return particleNameCloud;
 
-        const cw = 680, ch = 190;
+        const cw = 720, ch = 220;
         const off = document.createElement('canvas');
         off.width = cw;
         off.height = ch;
         const octx = off.getContext('2d');
         octx.clearRect(0, 0, cw, ch);
 
-        const fontSize = text.length <= 4 ? 86 : (text.length <= 8 ? 72 : 58);
+        const fontSize = text.length <= 4 ? 104 : (text.length <= 8 ? 84 : 66);
         const fontWeight = hasCursiveWebFont ? '400' : '600';
         octx.save();
         octx.translate(cw * 0.5, ch * 0.54);
-        // Apply flowing grass-script brush slant (gentle with Liu Jian Mao Cao, stronger on fallback system fonts)
-        octx.transform(1, -0.05, hasCursiveWebFont ? -0.10 : -0.24, 1, 0, 0);
+        // Preserve authentic Liu Jian Mao Cao grass-script brushwork with a subtle calligraphic lift
+        octx.transform(1, hasCursiveWebFont ? -0.025 : -0.05, hasCursiveWebFont ? -0.05 : -0.22, 1, 0, 0);
         octx.font = `${fontWeight} ${fontSize}px ${PARTICLE_NAME_FONT_STACK}`;
         octx.textAlign = 'center';
         octx.textBaseline = 'middle';
         octx.fillStyle = '#ffffff';
         octx.strokeStyle = '#ffffff';
-        octx.lineWidth = hasCursiveWebFont ? 1.2 : 0.8;
+        octx.lineWidth = hasCursiveWebFont ? 1.8 : 0.8;
         octx.lineJoin = 'round';
         octx.fillText(text, 0, 0);
         if (hasCursiveWebFont) octx.strokeText(text, 0, 0);
@@ -2792,7 +2805,7 @@
         for (let y = 0; y < ch; y++) {
           for (let x = 0; x < cw; x++) {
             const a = img[(y * cw + x) * 4 + 3];
-            if (a > 72) {
+            if (a > 64) {
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
               if (y < minY) minY = y;
@@ -2807,12 +2820,12 @@
         const boxH = Math.max(12, maxY - minY + 1);
         // Crop tight calligraphic silhouette for subtle glowing brush-connection undertone
         const crop = document.createElement('canvas');
-        const pad = 6;
+        const pad = 8;
         crop.width = boxW + pad * 2;
         crop.height = boxH + pad * 2;
         crop.getContext('2d').drawImage(off, minX - pad, minY - pad, boxW + pad * 2, boxH + pad * 2, 0, 0, crop.width, crop.height);
 
-        const targetPts = 460;
+        const targetPts = 540;
         const step = Math.max(2, Math.min(5, Math.round(Math.sqrt(opaqueCount / targetPts))));
         let sd = 51923 + text.length * 997;
         const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
@@ -2821,22 +2834,22 @@
         for (let y = minY; y <= maxY; y += step) {
           for (let x = minX; x <= maxX; x += step) {
             const a = img[(y * cw + x) * 4 + 3];
-            if (a < 84) continue;
+            if (a < 72) continue;
             const nx = (x - minX) / boxW;
             const ny = (y - minY) / boxH;
             const leftA = x > 0 ? img[(y * cw + (x - 1)) * 4 + 3] : 0;
             const rightA = x + 1 < cw ? img[(y * cw + (x + 1)) * 4 + 3] : 0;
             const upA = y > 0 ? img[((y - 1) * cw + x) * 4 + 3] : 0;
-            const isEdge = leftA < 84 || rightA < 84 || upA < 84;
-            const isGlint = isEdge && rnd() < 0.085;
+            const isEdge = leftA < 72 || rightA < 72 || upA < 72;
+            const isGlint = isEdge && rnd() < 0.09;
             const col = isGlint ? 3 : (isEdge ? (rnd() < 0.62 ? 0 : 2) : (rnd() < 0.56 ? 2 : 1));
             pts.push({
               nx, ny,
-              jx: (rnd() - 0.5) * 0.008,
-              jy: (rnd() - 0.5) * 0.012,
+              jx: (rnd() - 0.5) * 0.006,
+              jy: (rnd() - 0.5) * 0.010,
               col,
-              sz: isGlint ? (1.45 + rnd() * 0.45) : (isEdge ? (0.95 + rnd() * 0.35) : (0.78 + rnd() * 0.32)),
-              al: isGlint ? 0.98 : (0.74 + (a / 255) * 0.24),
+              sz: isGlint ? (1.42 + rnd() * 0.42) : (isEdge ? (0.94 + rnd() * 0.34) : (0.78 + rnd() * 0.30)),
+              al: isGlint ? 0.98 : (0.76 + (a / 255) * 0.24),
               ph: rnd() * Math.PI * 2,
               tw: 2.0 + rnd() * 3.0,
               delay: nx * 0.44 + rnd() * 0.14,
@@ -2858,6 +2871,7 @@
           particleNameActive = false;
           return;
         }
+        ensureParticleNameFontLoaded(nameStr);
         buildParticleNameCloud(nameStr);
         particleNameActive = true;
         particleNameElapsed = 0;
@@ -2882,8 +2896,8 @@
         const { gx, cy, fontSize, measured, scale } = layout;
         const greetHalfW = measured * 0.5 * scale;
         const greetTopY = cy - fontSize * 0.54 * scale;
-        const baseNameH = Math.max(28, Math.min(56, fontSize * 1.24 * scale));
-        const maxNameW = Math.max(88, Math.min(width * 0.46, Math.max(greetHalfW * 1.55, 165)));
+        const baseNameH = Math.max(34, Math.min(68, fontSize * 1.46 * scale));
+        const maxNameW = Math.max(100, Math.min(width * 0.50, Math.max(greetHalfW * 1.70, 190)));
         let nameH = baseNameH;
         let nameW = nameH * cloud.aspect;
         if (nameW > maxNameW) {
@@ -3742,14 +3756,16 @@
         }
       }
 
-      function hydratePhotoList(rawList) {
+      function hydratePhotoList(rawList, opts = {}) {
+        const fromSharedCard = Boolean(opts && opts.fromSharedCard);
         treePhotos = rawList.slice(0, MAX_TREE_PHOTOS).map((p, idx) => {
           const item = {
             id: p.id || ('photo_' + Date.now() + '_' + idx),
             dataUrl: p.dataUrl,
             caption: (p.caption || '').slice(0, 40),
             thumbCanvas: null,
-            isSample: !!p.isSample
+            isSample: !!p.isSample,
+            fromSharedCard
           };
           const img = new Image();
           img.onload = () => { item.thumbCanvas = makeThumbCanvasFromImage(img); };
@@ -5388,6 +5404,7 @@
       const btnText = document.getElementById('btn-text');
       const btnPhotos = document.getElementById('btn-photos');
       const btnPhotosLabel = document.getElementById('btn-photos-label');
+      const btnMakeMine = document.getElementById('btn-make-mine');
       const btnShare = document.getElementById('btn-share');
       const greetingBar = document.getElementById('greeting-bar');
       const greetingInput = document.getElementById('greeting-input');
@@ -5649,14 +5666,46 @@
         saveStoredPhotos();
         renderPhotoManagerGrid();
         updateControlsUI();
-        showToast('已恢复示例粒子礼物');
+        showToast('已清空照片，恢复默认示例，可重新上传');
       });
+
+      function resetToMakeMyOwnTree() {
+        unlockAudio();
+        greetingText = 'Merry Christmas';
+        greetingFrom = '';
+        greetingNamePos = 'tr';
+        activeThemeKey = 'pinkgold';
+        showSnow = true;
+        treePhotos = createDefaultPhotoCards();
+        showPhotos = true;
+        particleNameActive = false;
+        particleNameElapsed = 0;
+        particleNameCacheKey = '';
+        particleNameCloud = null;
+        if (greetingInput) greetingInput.value = greetingText;
+        if (greetingFromInput) greetingFromInput.value = '';
+        if (btnNamePos) btnNamePos.textContent = '右上';
+        uploadPaletteUniform();
+        clearLegacyLocalPhotos();
+        invalidateCloudShareCache();
+        updatePageTitle();
+        greetingOpen = true;
+        updateControlsUI();
+        syncBrowserShareUrl();
+        if (!introActive) { wishWaveProgress = 0; wishWaveIntensity = 0.45; }
+        showToast('已清空模板！现在可改祝福语、填草书名字或点「照片」传你的照片');
+      }
+      if (btnMakeMine) {
+        btnMakeMine.addEventListener('click', resetToMakeMyOwnTree);
+      }
 
       photoFileInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
         if (!files.length) return;
-        // Auto-replace built-in sample cards on first custom photo upload
-        if (treePhotos.length > 0 && treePhotos.every((p) => p.isSample)) {
+        // Auto-replace built-in sample cards OR photos from someone else's shared card on first upload
+        const replacingShared = treePhotos.length > 0 && treePhotos.some((p) => p.fromSharedCard) &&
+          treePhotos.every((p) => p.isSample || p.fromSharedCard);
+        if (treePhotos.length > 0 && treePhotos.every((p) => p.isSample || p.fromSharedCard)) {
           treePhotos = [];
         }
         const remain = Math.max(0, MAX_TREE_PHOTOS - treePhotos.length);
@@ -5675,7 +5724,9 @@
           renderPhotoManagerGrid();
           updateControlsUI();
           playPhotoOpenSfx();
-          showToast(`已挂上 ${added} 个粒子礼物！点击树上铃铛/拐杖/袜子即可查看`);
+          showToast(replacingShared
+            ? `已替换成你的 ${added} 张照片（不影响对方原链接），点「分享」生成你的专属二维码`
+            : `已挂上 ${added} 个粒子礼物！点击树上铃铛/拐杖/袜子即可查看`);
         } else if (remain === 0) {
           showToast(`最多可挂 ${MAX_TREE_PHOTOS} 个粒子礼物，请先移除几个再添加`);
         }
@@ -6414,7 +6465,7 @@
             if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
             if (typeof card.snow === 'boolean') showSnow = card.snow;
             if (Array.isArray(card.photos) && card.photos.length > 0) {
-              hydratePhotoList(card.photos);
+              hydratePhotoList(card.photos, { fromSharedCard: true });
               showPhotos = true;
             } else {
               treePhotos = createDefaultPhotoCards();
