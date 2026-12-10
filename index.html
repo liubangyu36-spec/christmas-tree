@@ -4396,6 +4396,11 @@
       const santaTrailSparks = [];
       const santaFlightHistory = []; // Curved flight-streak ribbon trail points
       const santaWindWisps = [];     // Staggered luminous air-stream scratch wisps
+      const santaDroppedGifts = [];  // Falling glowing particle gifts sprinkled when Santa is clicked
+      let santaHitRect = null;
+      let santaHovered = false;
+      let santaBurstPulse = 0;
+      let santaToastShown = false;
       let santaCycleElapsed = 0.0; // Starts cleanly from the left edge as soon as the tree reveals
       const SANTA_FLY_DURATION = 14.5;
       const SANTA_PAUSE_DURATION = 5.5;
@@ -4528,6 +4533,8 @@
       })();
 
       function drawSantaSleigh(ctx, dt, elapsed, palette) {
+        santaHitRect = null;
+        if (santaBurstPulse > 0) santaBurstPulse = Math.max(0, santaBurstPulse - dt * 1.45);
         const skyVis = introActive ? smoothstepJS(INTRO_OPEN_TIME + 0.8, INTRO_SPIRAL_END + 0.4, introElapsed) : 1.0;
         if (skyVis <= 0.02) return;
 
@@ -4653,9 +4660,9 @@
         const sx = santaDirection === 1
           ? (-margin + p * (width + margin * 2))
           : (width + margin - p * (width + margin * 2));
-        // Graceful arching flight high across the starry night sky
-        const baseSkyY = isPortrait ? height * 0.23 : height * 0.19;
-        const arcLift = Math.sin(p * Math.PI) * (isPortrait ? height * 0.065 : height * 0.08);
+        // Graceful arching flight across the starry night sky (kept cleanly below top-right action buttons)
+        const baseSkyY = isPortrait ? height * 0.26 : Math.max(162, height * 0.24);
+        const arcLift = Math.sin(p * Math.PI) * (isPortrait ? height * 0.055 : height * 0.055);
         const bob = Math.sin(elapsed * 2.1) * 4.5 * scale;
         const sy = baseSkyY - arcLift + bob;
         // Slight nose-up pitch climbing into the sky, leveling & dipping gently as he glides across
@@ -4849,6 +4856,255 @@
           }
         }
 
+        // Compute generous interactive hit area covering Santa, sleigh & reindeer
+        if (vis > 0.14) {
+          const pBack = toScreen(-134, 0);
+          const pFront = toScreen(138, 0);
+          const pTop = toScreen(0, -48);
+          const pBot = toScreen(0, 32);
+          const pad = Math.max(20, 24 * scale);
+          const sackPos = toScreen(-88, -6 + sleighBob);
+          santaHitRect = {
+            x0: Math.min(pBack.x, pFront.x) - pad,
+            x1: Math.max(pBack.x, pFront.x) + pad,
+            y0: Math.min(pTop.y, pBot.y) - pad,
+            y1: Math.max(pTop.y, pBot.y) + pad,
+            sackX: sackPos.x,
+            sackY: sackPos.y,
+            dir,
+            scale
+          };
+          // Subtle hover/burst golden shimmer halo & tooltip above Santa
+          if (santaHovered || santaBurstPulse > 0.02) {
+            const boost = (santaHovered ? 0.24 : 0) + santaBurstPulse * 0.48;
+            const hPos = toScreen(-65, -8 + sleighBob);
+            const hR = (68 + santaBurstPulse * 34) * scale;
+            const hg = ctx.createRadialGradient(hPos.x, hPos.y, 2, hPos.x, hPos.y, hR);
+            hg.addColorStop(0, `rgba(255, 242, 198, ${(0.42 * boost * vis).toFixed(3)})`);
+            hg.addColorStop(0.5, `rgba(255, 166, 210, ${(0.22 * boost * vis).toFixed(3)})`);
+            hg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = hg;
+            ctx.beginPath();
+            ctx.arc(hPos.x, hPos.y, hR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (santaHovered && !starHovered && !hoveredPhotoId) {
+            const tipPos = toScreen(-64, -46 + sleighBob);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.90 * vis;
+            ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = '#ffe9b8';
+            ctx.fillText('点我撒礼物 ✨', tipPos.x, tipPos.y);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function isPointOnSanta(x, y) {
+        if (!santaHitRect) return false;
+        return x >= santaHitRect.x0 && x <= santaHitRect.x1 && y >= santaHitRect.y0 && y <= santaHitRect.y1;
+      }
+
+      function triggerSantaGiftShower(clickX, clickY) {
+        unlockAudio();
+        [1046.5, 1318.5, 1568.0, 2093.0].forEach((f, idx) => playChimeTone(f, 0.46, 0.022, idx * 0.055));
+        santaBurstPulse = 1.0;
+
+        const ox = santaHitRect ? santaHitRect.sackX : clickX;
+        const oy = santaHitRect ? santaHitRect.sackY : clickY;
+        const sc = santaHitRect ? santaHitRect.scale : 1.0;
+        const dir = santaHitRect ? santaHitRect.dir : 1;
+
+        // Festive golden starburst right out of Santa's gift sack
+        const burstColors = ['#fff5cc', '#ffd166', '#ff8ec7', '#7ce7ff', '#ffffff'];
+        for (let i = 0; i < 24; i++) {
+          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 1.4;
+          const spd = 48 + Math.random() * 115;
+          sparkBursts.push({
+            x: ox + (Math.random() - 0.5) * 18,
+            y: oy + (Math.random() - 0.5) * 14,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 16,
+            life: 0.75 + Math.random() * 0.35,
+            decay: 0.95 + Math.random() * 0.45,
+            size: 1.4 + Math.random() * 1.8,
+            color: burstColors[i % burstColors.length]
+          });
+        }
+
+        // Sprinkle 10 glowing falling particle gifts cascading down from Santa's sleigh
+        const giftPalettes = [
+          { box: [255, 114, 168], ribbon: [255, 232, 148], glow: 1 }, // rose-pink & gold
+          { box: [255, 198, 92],  ribbon: [255, 108, 140], glow: 0 }, // champagne-gold & ruby
+          { box: [108, 224, 178], ribbon: [255, 232, 148], glow: 0 }, // emerald-mint & gold
+          { box: [126, 206, 255], ribbon: [255, 250, 255], glow: 2 }  // icy-blue & starlight white
+        ];
+        const count = 10;
+        for (let i = 0; i < count; i++) {
+          if (santaDroppedGifts.length >= 38) santaDroppedGifts.shift();
+          const spreadT = count > 1 ? (i / (count - 1) - 0.5) : 0;
+          const gPal = giftPalettes[(i + Math.floor(Math.random() * 2)) % giftPalettes.length];
+          santaDroppedGifts.push({
+            x: ox + spreadT * 46 * sc + (Math.random() - 0.5) * 14,
+            y: oy + (Math.random() - 0.5) * 12,
+            vx: spreadT * (145 + Math.random() * 65) + dir * (16 + Math.random() * 24),
+            vy: -42 - Math.random() * 78,
+            rot: (Math.random() - 0.5) * 0.8,
+            vrot: (Math.random() - 0.5) * 2.1,
+            swayAmp: 18 + Math.random() * 22,
+            swayFreq: 2.0 + Math.random() * 1.8,
+            swayPh: Math.random() * Math.PI * 2,
+            sz: (11.5 + Math.random() * 5.0) * Math.max(0.75, sc),
+            kind: i % 4 === 3 ? 'star' : 'box',
+            pal: gPal,
+            floorY: height * (0.81 + Math.random() * 0.11),
+            life: 0,
+            maxLife: 7.5 + Math.random() * 2.2,
+            sparkAcc: 0
+          });
+        }
+
+        if (!santaToastShown) {
+          santaToastShown = true;
+          showToast('圣诞老人撒下了一波星光礼物！');
+        }
+      }
+
+      function drawSantaDroppedGifts(ctx, dt, elapsed, palette) {
+        if (santaDroppedGifts.length === 0) return;
+        ctx.save();
+        for (let i = santaDroppedGifts.length - 1; i >= 0; i--) {
+          const g = santaDroppedGifts[i];
+          g.life += dt;
+          // Smooth arc out of sleigh, then gentle floating parachute-like descent
+          g.vy = Math.min(118, g.vy + 145 * dt);
+          g.vx *= Math.pow(0.42, dt);
+          const swayV = Math.cos(elapsed * g.swayFreq + g.swayPh) * g.swayAmp;
+          g.x += (g.vx + swayV) * dt;
+          g.y += g.vy * dt;
+          g.rot += g.vrot * dt;
+
+          // Trailing delicate stardust sparkles as the gift floats downward
+          g.sparkAcc += dt;
+          if (g.sparkAcc > 0.11 && santaTrailSparks.length < 150) {
+            g.sparkAcc = 0;
+            santaTrailSparks.push({
+              x: g.x + (Math.random() - 0.5) * g.sz * 0.5,
+              y: g.y - g.sz * 0.45,
+              vx: (Math.random() - 0.5) * 14,
+              vy: -6 - Math.random() * 12,
+              life: 0,
+              maxLife: 0.65 + Math.random() * 0.45,
+              sz: 2.1 + Math.random() * 1.8,
+              al: 0.72,
+              col: g.pal.glow,
+              cross: Math.random() < 0.22
+            });
+          }
+
+          // Pop into a cheerful mini sparkle burst when reaching the galaxy floor
+          if (g.y >= g.floorY || g.life >= g.maxLife) {
+            const cHex = `rgb(${g.pal.box[0]}, ${g.pal.box[1]}, ${g.pal.box[2]})`;
+            const rHex = `rgb(${g.pal.ribbon[0]}, ${g.pal.ribbon[1]}, ${g.pal.ribbon[2]})`;
+            for (let k = 0; k < 10; k++) {
+              const ang = (Math.PI * 2 * k) / 10 + Math.random() * 0.4;
+              const spd = 28 + Math.random() * 68;
+              sparkBursts.push({
+                x: g.x,
+                y: g.y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 36,
+                life: 0.62 + Math.random() * 0.35,
+                decay: 1.05 + Math.random() * 0.45,
+                size: 1.3 + Math.random() * 1.6,
+                color: k % 2 === 0 ? rHex : cHex
+              });
+            }
+            santaDroppedGifts.splice(i, 1);
+            continue;
+          }
+
+          const fadeIn = smoothstepJS(0, 0.14, g.life);
+          const nearFloor = smoothstepJS(g.floorY + 12, g.floorY - 40, g.y);
+          const alpha = fadeIn * nearFloor;
+          if (alpha <= 0.02) continue;
+
+          const s = g.sz;
+          const bRgb = g.pal.box;
+          const rRgb = g.pal.ribbon;
+
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          ctx.rotate(g.rot);
+          ctx.globalCompositeOperation = 'lighter';
+
+          // Soft ambient glow halo behind each falling gift
+          const haloR = s * 1.75;
+          const sprite = santaSprites[g.pal.glow] || santaSprites[0];
+          ctx.globalAlpha = 0.38 * alpha;
+          ctx.drawImage(sprite, -haloR, -haloR, haloR * 2, haloR * 2);
+
+          if (g.kind === 'star') {
+            // Glowing particle Christmas star charm
+            ctx.globalAlpha = 0.94 * alpha;
+            ctx.strokeStyle = `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.95)`;
+            ctx.fillStyle = `rgba(${bRgb[0]}, ${bRgb[1]}, ${bRgb[2]}, 0.34)`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let pIdx = 0; pIdx < 10; pIdx++) {
+              const rad = pIdx % 2 === 0 ? s * 0.72 : s * 0.32;
+              const ang = (pIdx * Math.PI) / 5 - Math.PI * 0.5;
+              const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+              if (pIdx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Star vertex stardust dots
+            for (let pIdx = 0; pIdx < 5; pIdx++) {
+              const ang = (pIdx * Math.PI * 2) / 5 - Math.PI * 0.5;
+              const px = Math.cos(ang) * s * 0.72, py = Math.sin(ang) * s * 0.72;
+              const d = 2.6;
+              ctx.drawImage(santaSprites[2], px - d, py - d, d * 2, d * 2);
+            }
+          } else {
+            // Luminous particle gift box with glowing ribbon & twin-loop bow
+            const hw = s * 0.56, hh = s * 0.50;
+            ctx.globalAlpha = 0.92 * alpha;
+            ctx.fillStyle = `rgba(${bRgb[0]}, ${bRgb[1]}, ${bRgb[2]}, 0.30)`;
+            ctx.strokeStyle = `rgba(${bRgb[0]}, ${bRgb[1]}, ${bRgb[2]}, 0.92)`;
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(-hw, -hh, hw * 2, hh * 2);
+            ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
+
+            // Glowing vertical & horizontal ribbon cross
+            ctx.strokeStyle = `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.96)`;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(0, -hh); ctx.lineTo(0, hh);
+            ctx.moveTo(-hw, 0); ctx.lineTo(hw, 0);
+            ctx.stroke();
+
+            // Cute glowing twin-loop ribbon bow on top
+            ctx.lineWidth = 1.45;
+            ctx.beginPath();
+            ctx.ellipse(-hw * 0.36, -hh - s * 0.16, s * 0.22, s * 0.13, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(hw * 0.36, -hh - s * 0.16, s * 0.22, s * 0.13, 0.35, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Sparkling corner & bow-center stardust motes so it matches the particle style
+            const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, -hh]];
+            for (let cIdx = 0; cIdx < corners.length; cIdx++) {
+              const d = cIdx === 4 ? 3.2 : 2.2;
+              ctx.drawImage(santaSprites[cIdx === 4 ? 2 : 0], corners[cIdx][0] - d, corners[cIdx][1] - d, d * 2, d * 2);
+            }
+          }
+          ctx.restore();
+        }
         ctx.restore();
       }
 
@@ -5607,11 +5863,13 @@
         if (!isDragging) {
           const overStar = isPointOnStar(pos.x, pos.y);
           const overGift = isPointOnGiftBox(pos.x, pos.y);
-          const hitPhoto = (!overStar && !overGift) ? findPhotoAtPoint(pos.x, pos.y) : null;
-          const overCouple = (!overStar && !overGift && !hitPhoto) ? isPointOnCouple(pos.x, pos.y) : false;
+          const overSanta = (!overStar && !overGift) ? isPointOnSanta(pos.x, pos.y) : false;
+          const hitPhoto = (!overStar && !overGift && !overSanta) ? findPhotoAtPoint(pos.x, pos.y) : null;
+          const overCouple = (!overStar && !overGift && !overSanta && !hitPhoto) ? isPointOnCouple(pos.x, pos.y) : false;
           hoveredPhotoId = hitPhoto ? hitPhoto.id : null;
+          santaHovered = overSanta;
           coupleHovered = overCouple;
-          const clickable = overStar || overGift || !!hitPhoto || overCouple;
+          const clickable = overStar || overGift || overSanta || !!hitPhoto || overCouple;
           const desiredCursor = clickable ? 'pointer' : (panMode ? 'move' : '');
           if (overStar !== starHovered || glCanvas.style.cursor !== desiredCursor) {
             starHovered = overStar;
@@ -5664,6 +5922,7 @@
         if (!introActive && !musicHasPlayed && !musicIsActive()) playBackgroundMusic();
         if (isPointOnGiftBox(x, y)) triggerGiftOpenNow();
         else if (isPointOnStar(x, y)) launchStarFireworks();
+        else if (isPointOnSanta(x, y)) triggerSantaGiftShower(x, y);
         else {
           const hitPhoto = findPhotoAtPoint(x, y);
           if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy);
@@ -5671,8 +5930,8 @@
           else if (!introActive) triggerWish(x, y);
         }
       });
-      glCanvas.addEventListener('pointerleave', () => { starHovered = false; hoveredPhotoId = null; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
-      glCanvas.addEventListener('pointercancel', (e) => { endPointer(e, true); starHovered = false; hoveredPhotoId = null; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
+      glCanvas.addEventListener('pointerleave', () => { starHovered = false; hoveredPhotoId = null; santaHovered = false; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
+      glCanvas.addEventListener('pointercancel', (e) => { endPointer(e, true); starHovered = false; hoveredPhotoId = null; santaHovered = false; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
 
       glCanvas.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -7365,6 +7624,7 @@
         }
 
         drawSnow(fxCtx, dt, elapsed);
+        drawSantaDroppedGifts(fxCtx, dt, elapsed, palette);
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
         drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
 
