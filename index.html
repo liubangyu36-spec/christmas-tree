@@ -826,6 +826,22 @@
       line-height: 1.35;
       color: rgba(248, 224, 240, 0.68);
     }
+    @media (max-width: 680px) {
+      #control-bar {
+        flex-wrap: wrap;
+        justify-content: center;
+        border-radius: 18px;
+        padding: 7px 8px;
+        gap: 6px;
+        overflow-x: visible;
+        white-space: normal;
+      }
+      #control-bar .btn-group {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      #control-bar .divider { display: none; }
+    }
     @media (max-width: 520px) {
       #zoom-dock { right: 8px; padding: 6px 4px; gap: 5px; }
       #zoom-track { height: 78px; }
