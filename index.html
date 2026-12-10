@@ -120,6 +120,8 @@
       text-align: center;
       color: rgba(255, 234, 202, 0.86);
     }
+    .share-cloud-note.ok { color: #b9f6d2; }
+    .share-cloud-note.error { color: #ffaba0; }
     .share-cloud-note[hidden] { display: none; }
 
     /* Single Compact Floating Glass Control Bar */
@@ -290,6 +292,7 @@
     }
 
     .poster-frame {
+      position: relative;
       width: min(232px, 100%, 48vh);
       width: min(232px, 100%, 48dvh);
       aspect-ratio: 600 / 780;
@@ -307,6 +310,41 @@
       -webkit-touch-callout: default;
       user-select: auto;
       -webkit-user-select: auto;
+    }
+    #share-poster-img[hidden] { display: none; }
+    .poster-pending-mask {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px 18px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, rgba(72, 24, 68, 0.72), rgba(11, 5, 16, 0.96));
+      color: #fdf2f8;
+    }
+    .poster-pending-mask[hidden] { display: none; }
+    .poster-pending-badge {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffe6a8;
+      background: rgba(255, 214, 148, 0.14);
+      border: 1px solid rgba(255, 214, 148, 0.34);
+    }
+    .poster-pending-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: #fff2f9;
+    }
+    .poster-pending-desc {
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(247, 221, 236, 0.78);
     }
 
     /* Photo Ornament Manager & Polaroid Lightbox Modals */
@@ -964,6 +1002,11 @@
       </div>
       <div class="poster-frame">
         <img id="share-poster-img" alt="圣诞树微信扫码海报" />
+        <div id="share-pending-mask" class="poster-pending-mask" hidden>
+          <span id="share-pending-badge" class="poster-pending-badge">临时编辑 · 尚未封存</span>
+          <div id="share-pending-title" class="poster-pending-title">点击下方按钮生成专属二维码</div>
+          <div id="share-pending-desc" class="poster-pending-desc">不保存二维码时，照片仅在本次编辑临时显示，刷新或重开不会留存；生成后的专属二维码仅好友扫码可见，不影响原链接和其他二维码。</div>
+        </div>
       </div>
       <div class="share-actions">
         <button id="btn-copy-link" type="button" class="pill-btn primary">复制链接</button>
@@ -3683,14 +3726,20 @@
         });
       }
 
-      function saveStoredPhotos() {
+      function clearLegacyLocalPhotos() {
         try {
-          const custom = treePhotos.filter((p) => !p.isSample).map((p) => ({
-            id: p.id, dataUrl: p.dataUrl, caption: p.caption
-          }));
-          if (custom.length > 0) localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(custom));
-          else localStorage.removeItem(PHOTO_STORAGE_KEY);
+          localStorage.removeItem(PHOTO_STORAGE_KEY);
+          localStorage.removeItem('xmas_tree_photos_v1');
         } catch (_) {}
+      }
+
+      // Photos stay in memory for this edit session only — never cached in localStorage.
+      // Only explicitly saving/generating a QR code or share link seals them to an isolated cloud card.
+      function saveStoredPhotos() {
+        clearLegacyLocalPhotos();
+        if (typeof invalidateCloudShareCache === 'function') {
+          invalidateCloudShareCache();
+        }
       }
 
       function hydratePhotoList(rawList) {
@@ -3710,16 +3759,13 @@
       }
 
       function loadInitialPhotos() {
-        try {
-          const saved = localStorage.getItem(PHOTO_STORAGE_KEY);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              hydratePhotoList(parsed);
-              return;
-            }
-          }
-        } catch (_) {}
+        // Purge any legacy localStorage photo cache so one phone's old edits never leak across links
+        clearLegacyLocalPhotos();
+        if (initialCloudCardId && CLOUD_SHARE_API.trim()) {
+          // Wait for the specific cloud card (?id=...) to load instead of showing stale/wrong photos
+          treePhotos = [];
+          return;
+        }
         if (EMBEDDED_PRESET && Array.isArray(EMBEDDED_PRESET.photos) && EMBEDDED_PRESET.photos.length > 0) {
           hydratePhotoList(EMBEDDED_PRESET.photos);
           return;
@@ -3736,7 +3782,7 @@
             const img = new Image();
             img.onerror = () => reject(new Error('decode failed'));
             img.onload = () => {
-              const maxSide = 760;
+              const maxSide = 680;
               let tw = img.naturalWidth || img.width;
               let th = img.naturalHeight || img.height;
               if (tw > maxSide || th > maxSide) {
@@ -3746,8 +3792,11 @@
               }
               const c = document.createElement('canvas');
               c.width = tw; c.height = th;
-              c.getContext('2d').drawImage(img, 0, 0, tw, th);
-              const dataUrl = c.toDataURL('image/jpeg', 0.84);
+              const cctx = c.getContext('2d');
+              cctx.fillStyle = '#120816';
+              cctx.fillRect(0, 0, tw, th);
+              cctx.drawImage(img, 0, 0, tw, th);
+              const dataUrl = c.toDataURL('image/jpeg', 0.80);
               const thumbCanvas = makeThumbCanvasFromImage(img);
               const baseName = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 24);
               resolve({
@@ -3762,6 +3811,45 @@
           };
           reader.readAsDataURL(file);
         });
+      }
+
+      function recompressDataUrl(dataUrl, maxSide, quality) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onerror = () => resolve(dataUrl);
+          img.onload = () => {
+            let tw = img.naturalWidth || img.width || maxSide;
+            let th = img.naturalHeight || img.height || maxSide;
+            if (tw > maxSide || th > maxSide) {
+              const sc = maxSide / Math.max(tw, th);
+              tw = Math.max(1, Math.round(tw * sc));
+              th = Math.max(1, Math.round(th * sc));
+            }
+            const c = document.createElement('canvas');
+            c.width = tw; c.height = th;
+            const cctx = c.getContext('2d');
+            cctx.fillStyle = '#120816';
+            cctx.fillRect(0, 0, tw, th);
+            cctx.drawImage(img, 0, 0, tw, th);
+            const next = c.toDataURL('image/jpeg', quality);
+            resolve(next.length < dataUrl.length ? next : dataUrl);
+          };
+          img.src = dataUrl;
+        });
+      }
+
+      async function preparePhotosForCloudUpload(photos) {
+        const list = photos.map((p) => ({ ...p }));
+        const totalChars = () => list.reduce((sum, p) => sum + (p.dataUrl ? p.dataUrl.length : 0), 0);
+        if (totalChars() <= 2400000) return list;
+        for (let i = 0; i < list.length; i++) {
+          list[i].dataUrl = await recompressDataUrl(list[i].dataUrl, 540, 0.68);
+        }
+        if (totalChars() <= 3800000) return list;
+        for (let i = 0; i < list.length; i++) {
+          list[i].dataUrl = await recompressDataUrl(list[i].dataUrl, 440, 0.58);
+        }
+        return list;
       }
 
       function getPhotoWorldPos(idx, total, elapsed) {
@@ -5441,7 +5529,7 @@
         btnPhotosLabel.textContent = customCount > 0 ? `照片(${customCount})` : '照片';
         btnPhotoToggle.textContent = showPhotos ? '隐藏挂饰' : '显示挂饰';
         photoCountHint.textContent = customCount > 0
-          ? `已挂 ${treePhotos.length}/${MAX_TREE_PHOTOS} 个专属粒子礼物`
+          ? `已选 ${treePhotos.length}/${MAX_TREE_PHOTOS} 张照片 · 仅在保存二维码后留存，不保存重开会清空`
           : `当前为 ${treePhotos.length} 个示例粒子礼物 · 上传后自动替换`;
         greetingBar.classList.toggle('hidden', !greetingOpen);
         btnGreetingVis.textContent = greetingVisible ? '隐藏' : '显示';
@@ -5616,6 +5704,7 @@
 
       let activeCloudCardId = initialCloudCardId;
       let activeCloudSignature = '';
+      let cloudSyncInFlight = false;
 
       function getCustomSharePhotos() {
         return treePhotos.filter((p) => !p.isSample && p.dataUrl).map((p) => ({
@@ -5631,6 +5720,10 @@
         return `${greetingText.trim()}::${greetingFrom.trim()}::${greetingNamePos}::${activeThemeKey}::${showSnow ? 1 : 0}::${photoKey}`;
       }
 
+      function isCurrentDraftSyncedToCloud() {
+        return Boolean(activeCloudCardId && activeCloudSignature && activeCloudSignature === computeCloudCardSignature());
+      }
+
       function invalidateCloudShareCache() {
         activeCloudCardId = '';
         activeCloudSignature = '';
@@ -5639,7 +5732,10 @@
       function syncBrowserShareUrl() {
         try {
           if (!/^https?:$/i.test(window.location.protocol) || !window.history?.replaceState) return;
-          const nextUrl = buildShareUrl();
+          // Never write a sealed ?id= card back into the editor's own address bar:
+          // that way refreshing or reopening always lets you start a fresh edit,
+          // while each saved QR code / copied link stays bound to its own ?id=.
+          const nextUrl = buildShareUrl('');
           if (nextUrl && nextUrl.startsWith(window.location.origin)) {
             window.history.replaceState(null, '', nextUrl);
           }
@@ -5742,6 +5838,10 @@
       const shareModal = document.getElementById('share-modal');
       const btnShareClose = document.getElementById('btn-share-close');
       const sharePosterImg = document.getElementById('share-poster-img');
+      const sharePendingMask = document.getElementById('share-pending-mask');
+      const sharePendingBadge = document.getElementById('share-pending-badge');
+      const sharePendingTitle = document.getElementById('share-pending-title');
+      const sharePendingDesc = document.getElementById('share-pending-desc');
       const btnCopyLink = document.getElementById('btn-copy-link');
       const btnSavePoster = document.getElementById('btn-save-poster');
       const qrSaveNote = document.getElementById('qr-save-note');
@@ -5757,6 +5857,8 @@
       function setSharePoster(url) {
         posterImageUrl = url;
         sharePosterImg.src = url;
+        sharePosterImg.hidden = !url;
+        if (sharePendingMask) sharePendingMask.hidden = Boolean(url);
         qrSaveNote.hidden = true;
       }
 
@@ -5765,7 +5867,7 @@
         const base = isPublicHttp
           ? window.location.origin + window.location.pathname
           : PUBLIC_TREE_URL;
-        const cardId = cloudCardId || activeCloudCardId;
+        const cardId = (cloudCardId !== undefined) ? cloudCardId : activeCloudCardId;
         if (cardId) {
           return base + '?id=' + encodeURIComponent(cardId);
         }
@@ -6185,10 +6287,16 @@
         const grid = clone.querySelector('#photo-grid');
         if (grid) grid.innerHTML = '';
         const pImg = clone.querySelector('#share-poster-img');
-        if (pImg) pImg.removeAttribute('src');
+        if (pImg) { pImg.removeAttribute('src'); pImg.hidden = false; }
+        const pMask = clone.querySelector('#share-pending-mask');
+        if (pMask) pMask.hidden = true;
         clone.querySelector('#qr-save-note').hidden = true;
         const cloudNoteClone = clone.querySelector('#share-cloud-note');
-        if (cloudNoteClone) { cloudNoteClone.hidden = true; cloudNoteClone.textContent = ''; }
+        if (cloudNoteClone) {
+          cloudNoteClone.hidden = true;
+          cloudNoteClone.textContent = '';
+          cloudNoteClone.classList.remove('ok', 'error');
+        }
         const toastEl = clone.querySelector('#toast');
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
@@ -6210,112 +6318,255 @@
         return { html, photoCount: customPhotos.length };
       }
 
-      function setShareCloudNote(text) {
+      function setShareCloudNote(text, tone = '') {
         if (!shareCloudNote) return;
         shareCloudNote.textContent = text || '';
+        shareCloudNote.classList.remove('ok', 'error');
+        if (tone === 'ok' || tone === 'error') shareCloudNote.classList.add(tone);
         shareCloudNote.hidden = !text;
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
+        if (typeof AbortController !== 'function') {
+          return fetch(url, options);
+        }
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: ctrl.signal });
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       async function syncCustomCardToCloud() {
         const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
-        if (!apiBase) return null;
+        if (!apiBase) throw new Error('Cloud share API not configured');
         const customPhotos = getCustomSharePhotos();
         if (customPhotos.length === 0) return null;
         const sig = computeCloudCardSignature();
         if (activeCloudCardId && activeCloudSignature === sig) {
           return activeCloudCardId;
         }
+        const preparedPhotos = await preparePhotosForCloudUpload(customPhotos);
         const payload = {
           msg: greetingText.trim() || 'Merry Christmas',
           from: greetingFrom.trim().slice(0, 16),
           namePos: greetingNamePos,
           theme: activeThemeKey,
           snow: !!showSnow,
-          photos: customPhotos
+          photos: preparedPhotos
         };
-        const response = await fetch(`${apiBase}/cards`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        if (!data || !data.id) throw new Error('Invalid cloud share response');
-        activeCloudCardId = String(data.id);
-        activeCloudSignature = sig;
-        return activeCloudCardId;
+        const bodyStr = JSON.stringify(payload);
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const response = await fetchWithTimeout(`${apiBase}/cards`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: bodyStr
+            }, 18000);
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            if (!data || !data.id) throw new Error('Invalid cloud share response');
+            if (Number(data.photoCount) !== preparedPhotos.length) {
+              throw new Error('Uploaded photo count mismatch');
+            }
+            activeCloudCardId = String(data.id);
+            activeCloudSignature = sig;
+            return activeCloudCardId;
+          } catch (err) {
+            lastErr = err;
+            if (attempt === 0) {
+              await new Promise((r) => setTimeout(r, 700));
+            }
+          }
+        }
+        throw lastErr || new Error('Cloud upload failed');
       }
 
       async function loadCloudCardById(cardId) {
         const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
         if (!apiBase || !cardId) return;
-        try {
-          const response = await fetch(`${apiBase}/cards/${encodeURIComponent(cardId)}`);
-          if (!response.ok) return;
-          const card = await response.json();
-          if (!card || typeof card !== 'object') return;
-          if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
-          if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
-          if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
-          if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
-          if (typeof card.snow === 'boolean') showSnow = card.snow;
-          if (Array.isArray(card.photos) && card.photos.length > 0) {
-            hydratePhotoList(card.photos);
-            showPhotos = true;
+        const retryDelays = [0, 900, 2200];
+        let loaded = false;
+        for (let attempt = 0; attempt < retryDelays.length; attempt++) {
+          if (retryDelays[attempt] > 0) {
+            await new Promise((r) => setTimeout(r, retryDelays[attempt]));
           }
-          greetingInput.value = greetingText;
-          if (greetingFromInput) greetingFromInput.value = greetingFrom;
-          if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
-          particleNameCacheKey = '';
-          uploadPaletteUniform();
-          updatePageTitle();
+          try {
+            const response = await fetchWithTimeout(
+              `${apiBase}/cards/${encodeURIComponent(cardId)}`,
+              attempt > 0 ? { cache: 'no-store' } : {},
+              12000
+            );
+            if (!response.ok) {
+              if (response.status >= 400 && response.status < 500 && response.status !== 404) break;
+              continue;
+            }
+            const card = await response.json();
+            if (!card || typeof card !== 'object') continue;
+            if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
+            if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
+            if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
+            if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
+            if (typeof card.snow === 'boolean') showSnow = card.snow;
+            if (Array.isArray(card.photos) && card.photos.length > 0) {
+              hydratePhotoList(card.photos);
+              showPhotos = true;
+            } else {
+              treePhotos = createDefaultPhotoCards();
+            }
+            greetingInput.value = greetingText;
+            if (greetingFromInput) greetingFromInput.value = greetingFrom;
+            if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
+            particleNameCacheKey = '';
+            uploadPaletteUniform();
+            updatePageTitle();
+            updateControlsUI();
+            activeCloudCardId = cardId;
+            activeCloudSignature = computeCloudCardSignature();
+            loaded = true;
+            break;
+          } catch (_) {}
+        }
+        if (!loaded) {
+          treePhotos = createDefaultPhotoCards();
           updateControlsUI();
-          activeCloudCardId = cardId;
-          activeCloudSignature = computeCloudCardSignature();
-        } catch (_) {}
+          showToast('未能加载专属照片，请检查网络后刷新重试');
+        }
       }
 
       if (initialCloudCardId && CLOUD_SHARE_API.trim()) {
         loadCloudCardById(initialCloudCardId);
       }
 
-      async function openShareModal() {
+      function updateShareModalButtons(needsSeal, busy = false) {
+        btnCopyLink.disabled = busy;
+        btnSavePoster.disabled = busy;
+        if (needsSeal) {
+          btnSavePoster.textContent = busy ? '正在生成…' : '生成并保存二维码';
+          btnCopyLink.textContent = busy ? '正在生成…' : '生成并复制链接';
+          btnSavePoster.classList.add('primary');
+          btnCopyLink.classList.remove('primary');
+        } else {
+          btnSavePoster.textContent = '保存二维码';
+          btnCopyLink.textContent = '复制链接';
+          btnCopyLink.classList.add('primary');
+          btnSavePoster.classList.remove('primary');
+        }
+      }
+
+      function showPendingSealPoster(photoCount, isError = false) {
+        posterImageUrl = '';
+        shareLink = '';
+        sharePosterImg.removeAttribute('src');
+        sharePosterImg.hidden = true;
+        qrSaveNote.hidden = true;
+        if (sharePendingMask) {
+          sharePendingMask.hidden = false;
+          if (sharePendingBadge) {
+            sharePendingBadge.textContent = isError
+              ? `上传未完成 · ${photoCount} 张临时照片`
+              : `已选 ${photoCount} 张临时照片 · 尚未封存`;
+          }
+          if (sharePendingTitle) {
+            sharePendingTitle.textContent = isError
+              ? '照片暂未上传成功，未生成二维码'
+              : '点击下方按钮封存并生成专属二维码';
+          }
+          if (sharePendingDesc) {
+            sharePendingDesc.textContent = isError
+              ? '请检查网络后重新点击下方按钮重试；也可点「工具 → 导出网页」打包离线文件发给朋友。'
+              : '不保存二维码时，照片仅在本次编辑临时显示，重开或刷新不会保留；封存后仅本次生成的二维码可见，不影响原链接和其他已发出的二维码。';
+          }
+        }
+      }
+
+      async function sealCustomPhotosAndRenderQr() {
         const customPhotos = getCustomSharePhotos();
-        if (activeCloudCardId && activeCloudSignature && activeCloudSignature !== computeCloudCardSignature()) {
+        if (customPhotos.length === 0) return true;
+        if (isCurrentDraftSyncedToCloud()) {
+          shareLink = buildShareUrl(activeCloudCardId);
+          renderSharePoster(shareLink);
+          updateShareModalButtons(false, false);
+          return true;
+        }
+        if (!CLOUD_SHARE_API.trim()) {
+          setShareCloudNote('当前未配置云端照片服务，请使用「工具 → 导出网页」打包含照片的文件。', 'error');
+          return false;
+        }
+        if (cloudSyncInFlight) return false;
+        cloudSyncInFlight = true;
+        updateShareModalButtons(true, true);
+        setShareCloudNote(`正在上传 ${customPhotos.length} 张照片并生成专属二维码，请稍候…`);
+        try {
+          const cardId = await syncCustomCardToCloud();
+          if (!cardId) throw new Error('Missing cardId');
+          shareLink = buildShareUrl(cardId);
+          renderSharePoster(shareLink);
+          updateShareModalButtons(false, false);
+          setShareCloudNote(
+            `已将 ${customPhotos.length} 张专属照片封存到上方二维码！仅扫此二维码可见，不影响原链接和之前发给其他朋友的二维码。`,
+            'ok'
+          );
+          return true;
+        } catch (_) {
+          showPendingSealPoster(customPhotos.length, true);
+          updateShareModalButtons(true, false);
+          setShareCloudNote(
+            '云端上传失败（当前网络可能无法直连 workers.dev），未生成不含照片的二维码。请切换网络后重试，或点击「工具 → 导出网页」发送。',
+            'error'
+          );
+          showToast('照片上传失败，请重试');
+          return false;
+        } finally {
+          cloudSyncInFlight = false;
+        }
+      }
+
+      function openShareModal() {
+        const customPhotos = getCustomSharePhotos();
+        if (activeCloudCardId && !isCurrentDraftSyncedToCloud()) {
           invalidateCloudShareCache();
         }
-        shareLink = buildShareUrl();
-        const publicDefault = shareLink === PUBLIC_QR_LINK &&
-          window.location.origin === new URL(PUBLIC_TREE_URL).origin &&
-          customPhotos.length === 0;
-        if (publicDefault) setSharePoster(PUBLIC_QR_IMAGE);
-        else renderSharePoster(shareLink);
+        qrSaveNote.hidden = true;
 
-        if (customPhotos.length > 0 && CLOUD_SHARE_API.trim()) {
-          setShareCloudNote('正在将你上传的专属照片同步到云端，生成朋友圈可看链接…');
-        } else if (customPhotos.length > 0) {
-          setShareCloudNote('链接与二维码已同步祝福语、署名与配色；如需让朋友看到你上传的照片，请配置云端分享接口或使用「工具 → 导出网页」。');
-        } else {
-          setShareCloudNote('祝福语、署名与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
+        if (customPhotos.length > 0 && !isCurrentDraftSyncedToCloud()) {
+          // Do NOT upload or render a photo-less QR until the user explicitly chooses to save/copy!
+          showPendingSealPoster(customPhotos.length, false);
+          updateShareModalButtons(true, false);
+          setShareCloudNote('不保存二维码时照片不会留存；点击「生成并保存二维码」后才会生成含照片的专属二维码。');
+          shareModal.classList.remove('hidden');
+          btnSavePoster.focus();
+          return;
         }
 
+        if (customPhotos.length > 0 && isCurrentDraftSyncedToCloud()) {
+          shareLink = buildShareUrl(activeCloudCardId);
+          renderSharePoster(shareLink);
+          updateShareModalButtons(false, false);
+          setShareCloudNote(
+            `已将 ${customPhotos.length} 张专属照片封存到上方二维码！仅扫此二维码可见，不影响原链接和之前发给其他朋友的二维码。`,
+            'ok'
+          );
+          shareModal.classList.remove('hidden');
+          btnSavePoster.focus();
+          return;
+        }
+
+        shareLink = buildShareUrl('');
+        const publicDefault = shareLink === PUBLIC_QR_LINK &&
+          window.location.origin === new URL(PUBLIC_TREE_URL).origin;
+        if (publicDefault) setSharePoster(PUBLIC_QR_IMAGE);
+        else renderSharePoster(shareLink);
+        updateShareModalButtons(false, false);
+        setShareCloudNote('祝福语、草书名字与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
         syncBrowserShareUrl();
         shareModal.classList.remove('hidden');
         btnCopyLink.focus();
-
-        if (customPhotos.length > 0 && CLOUD_SHARE_API.trim()) {
-          try {
-            const cardId = await syncCustomCardToCloud();
-            if (cardId) {
-              shareLink = buildShareUrl(cardId);
-              syncBrowserShareUrl();
-              renderSharePoster(shareLink);
-              setShareCloudNote(`已将 ${customPhotos.length} 张专属照片同步到云端！保存二维码、复制链接或点微信右上角转发朋友圈，好友点开就能看到你的照片。`);
-            }
-          } catch (_) {
-            setShareCloudNote('云端照片同步失败，当前链接仍已包含你的祝福语、署名与配色。');
-          }
-        }
       }
 
       function closeShareModal() {
@@ -6337,10 +6588,17 @@
       });
 
       btnCopyLink.addEventListener('click', async () => {
+        const customPhotos = getCustomSharePhotos();
+        if (customPhotos.length > 0 && !isCurrentDraftSyncedToCloud()) {
+          const ok = await sealCustomPhotosAndRenderQr();
+          if (!ok) return;
+        }
+        if (!shareLink) return;
+        const okToast = customPhotos.length > 0 ? `专属链接已复制（含 ${customPhotos.length} 张照片）` : '链接已复制';
         try {
           if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(shareLink);
-            showToast('链接已复制');
+            showToast(okToast);
             return;
           }
         } catch (_) {}
@@ -6359,7 +6617,7 @@
           field.remove();
           btnCopyLink.focus();
         }
-        if (copied) showToast('链接已复制');
+        if (copied) showToast(okToast);
         else window.prompt('复制链接', shareLink);
       });
 
@@ -6382,6 +6640,11 @@
       }
 
       btnSavePoster.addEventListener('click', async () => {
+        const customPhotos = getCustomSharePhotos();
+        if (customPhotos.length > 0 && !isCurrentDraftSyncedToCloud()) {
+          const ok = await sealCustomPhotosAndRenderQr();
+          if (!ok) return;
+        }
         if (!posterImageUrl) return;
         const filename = '圣诞树微信二维码.png';
         const inWeChat = /MicroMessenger/i.test(navigator.userAgent);

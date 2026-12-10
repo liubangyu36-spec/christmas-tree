@@ -113,13 +113,17 @@ export default {
       const id = match[1];
       const stored = await env.XMAS_CARDS.get(`card:${id}`);
       if (!stored) {
-        return jsonResponse({ error: 'Card not found or expired' }, 404);
+        return jsonResponse(
+          { error: 'Card not found or expired' },
+          404,
+          { 'Cache-Control': 'no-store' }
+        );
       }
       return new Response(stored, {
         status: 200,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=3600',
+          'Cache-Control': 'public, max-age=300',
           ...CORS_HEADERS
         }
       });
