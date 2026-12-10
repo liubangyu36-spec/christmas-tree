@@ -3429,14 +3429,16 @@
           ctx.lineWidth = 0.7;
           ctx.strokeRect(ix, iy, imgS, imgS);
 
-          // Delicate caption on Polaroid chin
-          const capRaw = (fp.photo.caption || '圣诞烟花回忆').replace(/\s*·.*$/, '');
-          const capText = capRaw.length > 7 ? capRaw.slice(0, 6) + '…' : capRaw;
-          ctx.font = `600 ${Math.max(8.5, Math.round(chin * 0.54))}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
-          ctx.fillStyle = '#5a2a44';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(capText, 0, y0 + pad + imgS + chin * 0.52);
+          // Delicate caption on Polaroid chin (only shown when user wrote a caption or for sample cards)
+          const capRaw = (fp.photo.caption || '').trim().replace(/\s*·.*$/, '');
+          if (capRaw) {
+            const capText = capRaw.length > 7 ? capRaw.slice(0, 6) + '…' : capRaw;
+            ctx.font = `600 ${Math.max(8.5, Math.round(chin * 0.54))}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+            ctx.fillStyle = '#5a2a44';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(capText, 0, y0 + pad + imgS + chin * 0.52);
+          }
 
           // Twinkling 4-point diamond glint on upper-right card corner
           ctx.globalCompositeOperation = 'lighter';
@@ -3840,11 +3842,10 @@
               cctx.drawImage(img, 0, 0, tw, th);
               const dataUrl = c.toDataURL('image/jpeg', 0.80);
               const thumbCanvas = makeThumbCanvasFromImage(img);
-              const baseName = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 24);
               resolve({
                 id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
                 dataUrl,
-                caption: baseName || '温暖圣诞回忆',
+                caption: '',
                 thumbCanvas,
                 isSample: false
               });
