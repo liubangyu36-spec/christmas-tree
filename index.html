@@ -10,6 +10,7 @@
   <meta property="og:title" content="🎄 送你一棵星河粒子圣诞树" />
   <meta property="og:description" content="拆开星尘礼盒，点击树顶星星绽放专属烟花与圣诞祝福，还可以定制分享给好友" />
   <title>🎄 送你一棵星河粒子圣诞树 | Merry Christmas</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&display=swap" media="print" onload="this.media='all'" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -852,7 +853,8 @@
   <aside id="dock" class="hidden" aria-label="场景控制栏">
     <div id="greeting-bar" class="hidden">
       <input id="greeting-input" type="text" maxlength="36" value="Merry Christmas" placeholder="输入你的圣诞祝福语..." aria-label="自定义祝福语" />
-      <input id="greeting-from-input" type="text" maxlength="16" value="" placeholder="署名(选填)" aria-label="署名" />
+      <input id="greeting-from-input" type="text" maxlength="16" value="" placeholder="草书粒子名字" aria-label="草书粒子名字" />
+      <button id="btn-name-pos" type="button" class="pill-btn" title="切换草书粒子名字位置（祝福语右上角 / 左上角）">右上</button>
       <button id="btn-greeting-vis" type="button" class="pill-btn">显示</button>
       <button id="btn-greeting-done" type="button" class="pill-btn primary">完成</button>
     </div>
@@ -1095,6 +1097,7 @@
       let showGreeting = true;
       let greetingText = 'Merry Christmas';
       let greetingFrom = '';
+      let greetingNamePos = 'tr'; // 'tr' = 祝福语右上角, 'tl' = 祝福语左上角
       const params = new URLSearchParams(window.location.search);
       let toolsVisible = params.get('edit') === '1';
 
@@ -1117,13 +1120,14 @@
       const CLOUD_SHARE_API = 'https://christmas-tree-cloud-share.liubangyu36-xmas.workers.dev';
       const initialCloudCardId = (params.get('id') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
 
-      function encodeSharePayload(msg, from, themeKey, clean, snowOn) {
+      function encodeSharePayload(msg, from, themeKey, clean, snowOn, namePos) {
         const parts = [
           (msg || 'Merry Christmas').trim().slice(0, 36),
           (from || '').trim().slice(0, 16),
           THEME_KEY_TO_CODE[themeKey] || '',
           clean ? '1' : '',
-          snowOn === false ? '0' : ''
+          snowOn === false ? '0' : '',
+          namePos === 'tl' ? 'l' : ''
         ];
         while (parts.length > 0 && parts[parts.length - 1] === '') parts.pop();
         if (parts.length === 1 && parts[0] === 'Merry Christmas') return '';
@@ -1137,7 +1141,8 @@
           from: (parts[1] || '').trim().slice(0, 16),
           theme: THEME_CODE_TO_KEY[parts[2] || ''] || 'pinkgold',
           clean: parts[3] === '1',
-          snow: parts[4] !== '0'
+          snow: parts[4] !== '0',
+          namePos: parts[5] === 'l' ? 'tl' : 'tr'
         };
       }
       function updatePageTitle() {
@@ -1152,6 +1157,7 @@
         if (EMBEDDED_PRESET.from) greetingFrom = String(EMBEDDED_PRESET.from).trim().slice(0, 16);
         if (EMBEDDED_PRESET.theme && PALETTES[EMBEDDED_PRESET.theme]) activeThemeKey = EMBEDDED_PRESET.theme;
         if (typeof EMBEDDED_PRESET.snow === 'boolean') showSnow = EMBEDDED_PRESET.snow;
+        if (EMBEDDED_PRESET.namePos === 'tl' || EMBEDDED_PRESET.namePos === 'tr') greetingNamePos = EMBEDDED_PRESET.namePos;
       }
 
       try {
@@ -1162,6 +1168,7 @@
           if (decoded.from) greetingFrom = decoded.from;
           if (PALETTES[decoded.theme]) activeThemeKey = decoded.theme;
           if (typeof decoded.snow === 'boolean') showSnow = decoded.snow;
+          if (decoded.namePos === 'tl' || decoded.namePos === 'tr') greetingNamePos = decoded.namePos;
         } else {
           const msg = params.get('msg');
           if (msg && msg.trim()) greetingText = msg.trim().slice(0, 36);
@@ -1170,6 +1177,8 @@
           const th = params.get('theme');
           if (th && PALETTES[th]) activeThemeKey = th;
           if (params.get('snow') === '0') showSnow = false;
+          const np = params.get('pos');
+          if (np === 'tl' || np === 'tr') greetingNamePos = np;
         }
       } catch (_) {}
       updatePageTitle();
@@ -2678,7 +2687,243 @@
         }
       }
 
-      function drawGreeting(ctx, palette, elapsed, revealProg = 1, burstGlow = 0) {
+      // ---------- Cursive Calligraphy (草书) Particle Name System ----------
+      const PARTICLE_NAME_FONT_STACK = '"Liu Jian Mao Cao", "Long Cang", "STXingkai", "Xingkai SC", "FZShuTi", "Snell Roundhand", "Great Vibes", "Kaiti SC", "STKaiti", "KaiTi", cursive';
+      let particleNameCloud = null;
+      let particleNameCacheKey = '';
+      let particleNameActive = false;
+      let particleNameElapsed = 0;
+      let particleNameOrigin = { x: 0, y: 0 };
+      let particleNameFontsReady = false;
+
+      if (document.fonts) {
+        try {
+          document.fonts.load('400 72px "Liu Jian Mao Cao"').then(() => {
+            particleNameFontsReady = true;
+            particleNameCacheKey = '';
+          }).catch(() => {});
+          document.fonts.ready.then(() => {
+            particleNameFontsReady = true;
+            particleNameCacheKey = '';
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
+      function buildParticleNameCloud(rawName) {
+        const text = (rawName || '').trim().slice(0, 16);
+        if (!text) return null;
+        const hasCursiveWebFont = !!(document.fonts && (
+          document.fonts.check('400 56px "Liu Jian Mao Cao"') ||
+          document.fonts.check('400 56px "Long Cang"')
+        ));
+        const cacheKey = `${text}::${hasCursiveWebFont ? 'wf' : 'sys'}`;
+        if (particleNameCloud && particleNameCacheKey === cacheKey) return particleNameCloud;
+
+        const cw = 680, ch = 190;
+        const off = document.createElement('canvas');
+        off.width = cw;
+        off.height = ch;
+        const octx = off.getContext('2d');
+        octx.clearRect(0, 0, cw, ch);
+
+        const fontSize = text.length <= 4 ? 86 : (text.length <= 8 ? 72 : 58);
+        const fontWeight = hasCursiveWebFont ? '400' : '600';
+        octx.save();
+        octx.translate(cw * 0.5, ch * 0.54);
+        // Apply flowing grass-script brush slant (gentle with Liu Jian Mao Cao, stronger on fallback system fonts)
+        octx.transform(1, -0.05, hasCursiveWebFont ? -0.10 : -0.24, 1, 0, 0);
+        octx.font = `${fontWeight} ${fontSize}px ${PARTICLE_NAME_FONT_STACK}`;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillStyle = '#ffffff';
+        octx.strokeStyle = '#ffffff';
+        octx.lineWidth = hasCursiveWebFont ? 1.2 : 0.8;
+        octx.lineJoin = 'round';
+        octx.fillText(text, 0, 0);
+        if (hasCursiveWebFont) octx.strokeText(text, 0, 0);
+        octx.restore();
+
+        const img = octx.getImageData(0, 0, cw, ch).data;
+        let minX = cw, maxX = 0, minY = ch, maxY = 0;
+        let opaqueCount = 0;
+        for (let y = 0; y < ch; y++) {
+          for (let x = 0; x < cw; x++) {
+            const a = img[(y * cw + x) * 4 + 3];
+            if (a > 72) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+              opaqueCount++;
+            }
+          }
+        }
+        if (opaqueCount < 8 || maxX <= minX || maxY <= minY) return null;
+
+        const boxW = Math.max(12, maxX - minX + 1);
+        const boxH = Math.max(12, maxY - minY + 1);
+        // Crop tight calligraphic silhouette for subtle glowing brush-connection undertone
+        const crop = document.createElement('canvas');
+        const pad = 6;
+        crop.width = boxW + pad * 2;
+        crop.height = boxH + pad * 2;
+        crop.getContext('2d').drawImage(off, minX - pad, minY - pad, boxW + pad * 2, boxH + pad * 2, 0, 0, crop.width, crop.height);
+
+        const targetPts = 460;
+        const step = Math.max(2, Math.min(5, Math.round(Math.sqrt(opaqueCount / targetPts))));
+        let sd = 51923 + text.length * 997;
+        const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+
+        const pts = [];
+        for (let y = minY; y <= maxY; y += step) {
+          for (let x = minX; x <= maxX; x += step) {
+            const a = img[(y * cw + x) * 4 + 3];
+            if (a < 84) continue;
+            const nx = (x - minX) / boxW;
+            const ny = (y - minY) / boxH;
+            const leftA = x > 0 ? img[(y * cw + (x - 1)) * 4 + 3] : 0;
+            const rightA = x + 1 < cw ? img[(y * cw + (x + 1)) * 4 + 3] : 0;
+            const upA = y > 0 ? img[((y - 1) * cw + x) * 4 + 3] : 0;
+            const isEdge = leftA < 84 || rightA < 84 || upA < 84;
+            const isGlint = isEdge && rnd() < 0.085;
+            const col = isGlint ? 3 : (isEdge ? (rnd() < 0.62 ? 0 : 2) : (rnd() < 0.56 ? 2 : 1));
+            pts.push({
+              nx, ny,
+              jx: (rnd() - 0.5) * 0.008,
+              jy: (rnd() - 0.5) * 0.012,
+              col,
+              sz: isGlint ? (1.45 + rnd() * 0.45) : (isEdge ? (0.95 + rnd() * 0.35) : (0.78 + rnd() * 0.32)),
+              al: isGlint ? 0.98 : (0.74 + (a / 255) * 0.24),
+              ph: rnd() * Math.PI * 2,
+              tw: 2.0 + rnd() * 3.0,
+              delay: nx * 0.44 + rnd() * 0.14,
+              dur: 0.82 + rnd() * 0.34,
+              arcX: (rnd() - 0.5) * 140,
+              arcY: -30 - rnd() * 95
+            });
+          }
+        }
+
+        particleNameCloud = { text, boxW, boxH, aspect: boxW / boxH, crop, pad, pts };
+        particleNameCacheKey = cacheKey;
+        return particleNameCloud;
+      }
+
+      function triggerParticleNameReveal() {
+        const nameStr = greetingFrom.trim();
+        if (!nameStr) {
+          particleNameActive = false;
+          return;
+        }
+        buildParticleNameCloud(nameStr);
+        particleNameActive = true;
+        particleNameElapsed = 0;
+        particleNameOrigin = lastStarScreen.visible
+          ? { x: lastStarScreen.x, y: lastStarScreen.y }
+          : { x: width * 0.5, y: height * 0.16 };
+      }
+
+      function drawParticleName(ctx, palette, dt, elapsed, layout, revealProg, burstGlow) {
+        const nameStr = greetingFrom.trim();
+        if (!showGreeting || !nameStr || (!particleNameActive && !greetingTriggered)) return;
+        const cloud = buildParticleNameCloud(nameStr);
+        if (!cloud || cloud.pts.length === 0) return;
+
+        if (particleNameActive) {
+          particleNameElapsed += dt;
+        } else {
+          // If greeting was revealed without star click (e.g. greeting button), show assembled gently
+          particleNameElapsed = Math.max(particleNameElapsed, 2.5);
+        }
+
+        const { gx, cy, fontSize, measured, scale } = layout;
+        const greetHalfW = measured * 0.5 * scale;
+        const greetTopY = cy - fontSize * 0.54 * scale;
+        const baseNameH = Math.max(28, Math.min(56, fontSize * 1.24 * scale));
+        const maxNameW = Math.max(88, Math.min(width * 0.46, Math.max(greetHalfW * 1.55, 165)));
+        let nameH = baseNameH;
+        let nameW = nameH * cloud.aspect;
+        if (nameW > maxNameW) {
+          nameW = maxNameW;
+          nameH = nameW / Math.max(0.4, cloud.aspect);
+        }
+
+        // Anchor right above top-right ('tr') or top-left ('tl') corner of the greeting text
+        let anchorCx = greetingNamePos === 'tl'
+          ? (gx - greetHalfW + nameW * 0.5)
+          : (gx + greetHalfW - nameW * 0.5);
+        let anchorCy = greetTopY - nameH * 0.54 - 4;
+        const safeRight = width < 680 ? Math.max(16, width - 16) : width - 18;
+        anchorCx = Math.max(16 + nameW * 0.5, Math.min(safeRight - nameW * 0.5, anchorCx));
+        anchorCy = Math.max(20 + nameH * 0.5, Math.min(height - 90, anchorCy));
+
+        const leftX = anchorCx - nameW * 0.5;
+        const topY = anchorCy - nameH * 0.5;
+        const sprites = getOrnamentSprites(activeThemeKey);
+        const masterFade = clamp01(revealProg * 1.4) * clamp01(1 - morphProgress * 1.25);
+        if (masterFade <= 0.02) return;
+
+        const assembleOverall = clamp01((particleNameElapsed - 0.55) / 0.85);
+
+        ctx.save();
+        // 1. Subtle soft calligraphic brush glow behind assembled stardust so cursive strokes read crisply
+        if (assembleOverall > 0.05) {
+          const padScaleX = (cloud.pad / cloud.boxW) * nameW;
+          const padScaleY = (cloud.pad / cloud.boxH) * nameH;
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.24 * assembleOverall * masterFade * (0.9 + 0.1 * Math.sin(elapsed * 1.6));
+          ctx.shadowColor = palette.starEdge;
+          ctx.shadowBlur = 10 + burstGlow * 8;
+          ctx.drawImage(
+            cloud.crop,
+            leftX - padScaleX,
+            topY - padScaleY,
+            nameW + padScaleX * 2,
+            nameH + padScaleY * 2
+          );
+          ctx.shadowBlur = 0;
+        }
+
+        // 2. Shimmering stardust particles soaring out of the topper star to write the cursive name
+        ctx.globalCompositeOperation = 'lighter';
+        const ptBase = Math.max(2.6, Math.min(5.4, nameH * 0.115));
+        const ox = particleNameOrigin.x || width * 0.5;
+        const oy = particleNameOrigin.y || height * 0.16;
+
+        for (let i = 0; i < cloud.pts.length; i++) {
+          const p = cloud.pts[i];
+          const localT = clamp01((particleNameElapsed - p.delay) / p.dur);
+          if (localT <= 0.001) continue;
+          const ease = 1 - Math.pow(1 - localT, 3);
+          const tx = leftX + (p.nx + p.jx) * nameW;
+          const ty = topY + (p.ny + p.jy) * nameH;
+
+          let px = tx;
+          let py = ty;
+          let flightBoost = 0;
+          if (ease < 0.999) {
+            const ctrlX = (ox + tx) * 0.5 + p.arcX;
+            const ctrlY = Math.min(oy, ty) + p.arcY;
+            const inv = 1 - ease;
+            px = inv * inv * ox + 2 * inv * ease * ctrlX + ease * ease * tx;
+            py = inv * inv * oy + 2 * inv * ease * ctrlY + ease * ease * ty;
+            flightBoost = Math.sin(ease * Math.PI) * 0.65;
+          } else {
+            px += Math.sin(elapsed * 1.45 + p.ph) * 0.45;
+            py += Math.cos(elapsed * 1.25 + p.ph * 1.3) * 0.45;
+          }
+
+          const tw = 0.64 + 0.36 * Math.sin(elapsed * p.tw + p.ph);
+          const alpha = Math.min(1, masterFade * p.al * tw * smoothstepJS(0, 0.22, localT) * (1 + flightBoost * 0.4 + burstGlow * 0.28));
+          if (alpha <= 0.04) continue;
+          const sz = ptBase * p.sz * (1 + flightBoost * 0.55) * (p.col === 3 ? (0.85 + 0.35 * tw) : 1.0);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(sprites[p.col], px - sz * 0.5, py - sz * 0.5, sz, sz);
+        }
+        ctx.restore();
+      }
+
+      function drawGreeting(ctx, palette, dt, elapsed, revealProg = 1, burstGlow = 0) {
         const text = greetingText.trim();
         if (!showGreeting || !text || revealProg <= 0.01) return;
 
@@ -2725,23 +2970,10 @@
         ctx.shadowBlur = 5 + burstGlow * 7;
         ctx.fillStyle = palette.textCore;
         ctx.fillText(text, -measured * 0.5, 0);
-
-        // Optional delicate champagne-gold sender signature ("—— 小美")
-        const fromStr = greetingFrom.trim();
-        if (fromStr) {
-          const sigSize = Math.max(12, Math.round(fontSize * 0.46));
-          ctx.font = `400 ${sigSize}px "STKaiti", "Kaiti SC", "PingFang SC", Georgia, serif`;
-          ctx.textAlign = isPortrait ? 'center' : 'right';
-          const sigText = `—— ${fromStr}`;
-          const sigX = isPortrait ? 0 : measured * 0.5;
-          const sigY = fontSize * 0.88;
-          ctx.globalAlpha = Math.min(1, 0.86 * breathe);
-          ctx.shadowColor = palette.textGlowOuter;
-          ctx.shadowBlur = 8 + burstGlow * 6;
-          ctx.fillStyle = palette.starEdge;
-          ctx.fillText(sigText, sigX, sigY);
-        }
         ctx.restore();
+
+        // Render sender's name in flowing cursive grass-script stardust particles at top-right/top-left of greeting
+        drawParticleName(ctx, palette, dt, elapsed, { gx, cy, fontSize, measured, scale, isPortrait }, revealProg, burstGlow);
       }
 
       function renderFallback2D(elapsed, palette) {
@@ -2872,7 +3104,7 @@
         wishWaveProgress = 0;
         wishWaveIntensity = 0.32;
 
-        // Reveal (or celebratory re-glow) the greeting text together with the fireworks
+        // Reveal (or celebratory re-glow) the greeting text & cursive particle name together with the fireworks
         showGreeting = true;
         if (!greetingTriggered) {
           greetingTriggered = true;
@@ -2884,6 +3116,7 @@
           greetingBurstGlow = 1.0;
           spawnGreetingSparkles(PALETTES[activeThemeKey]);
         }
+        triggerParticleNameReveal();
         updateControlsUI();
 
         const styles = ['willow', 'double', 'peony', 'ring', 'willow', 'double', 'peony'];
@@ -5071,10 +5304,12 @@
       const greetingBar = document.getElementById('greeting-bar');
       const greetingInput = document.getElementById('greeting-input');
       const greetingFromInput = document.getElementById('greeting-from-input');
+      const btnNamePos = document.getElementById('btn-name-pos');
       const btnGreetingVis = document.getElementById('btn-greeting-vis');
       const btnGreetingDone = document.getElementById('btn-greeting-done');
       greetingInput.value = greetingText;
       if (greetingFromInput) greetingFromInput.value = greetingFrom;
+      if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
 
       const photoFileInput = document.getElementById('photo-file-input');
       const photoModal = document.getElementById('photo-modal');
@@ -5393,7 +5628,7 @@
       function computeCloudCardSignature() {
         const photos = getCustomSharePhotos();
         const photoKey = photos.map((p) => `${p.id}:${p.dataUrl.length}:${p.caption}`).join('|');
-        return `${greetingText.trim()}::${greetingFrom.trim()}::${activeThemeKey}::${showSnow ? 1 : 0}::${photoKey}`;
+        return `${greetingText.trim()}::${greetingFrom.trim()}::${greetingNamePos}::${activeThemeKey}::${showSnow ? 1 : 0}::${photoKey}`;
       }
 
       function invalidateCloudShareCache() {
@@ -5463,12 +5698,27 @@
       if (greetingFromInput) {
         greetingFromInput.addEventListener('input', (e) => {
           greetingFrom = e.target.value.trim().slice(0, 16);
+          particleNameCacheKey = '';
+          if (greetingTriggered && greetingFrom) {
+            buildParticleNameCloud(greetingFrom);
+            particleNameActive = true;
+            particleNameElapsed = Math.max(particleNameElapsed, 1.8);
+          }
           invalidateCloudShareCache();
           updatePageTitle();
           syncBrowserShareUrl();
         });
         greetingFromInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === 'Escape') { greetingOpen = false; updateControlsUI(); }
+        });
+      }
+      if (btnNamePos) {
+        btnNamePos.addEventListener('click', () => {
+          greetingNamePos = greetingNamePos === 'tr' ? 'tl' : 'tr';
+          btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
+          invalidateCloudShareCache();
+          syncBrowserShareUrl();
+          showToast(greetingNamePos === 'tl' ? '草书粒子名字位置：祝福语左上角' : '草书粒子名字位置：祝福语右上角');
         });
       }
       btnGreetingVis.addEventListener('click', () => {
@@ -5481,6 +5731,7 @@
           greetingRevealProg = Math.max(greetingRevealProg, 0.05);
           greetingBurstGlow = 0.75;
           greetingBurstSparked = false;
+          if (greetingFrom.trim()) triggerParticleNameReveal();
         }
         updateControlsUI();
       });
@@ -5519,10 +5770,10 @@
           return base + '?id=' + encodeURIComponent(cardId);
         }
         const msg = greetingText.trim() || 'Merry Christmas';
-        if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold' && showSnow) {
+        if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold' && showSnow && greetingNamePos === 'tr') {
           return base === PUBLIC_TREE_URL ? PUBLIC_QR_LINK : base + '?clean=1';
         }
-        const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true, showSnow);
+        const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true, showSnow, greetingNamePos);
         return packed ? base + '?s=' + packed : base + '?clean=1';
       }
 
@@ -5904,7 +6155,9 @@
         const preset = {
           msg: greetingText.trim() || 'Merry Christmas',
           from: greetingFrom,
+          namePos: greetingNamePos,
           theme: activeThemeKey,
+          snow: !!showSnow,
           clean: true,
           ver: Date.now().toString(36),
           photos: customPhotos
@@ -5975,6 +6228,7 @@
         const payload = {
           msg: greetingText.trim() || 'Merry Christmas',
           from: greetingFrom.trim().slice(0, 16),
+          namePos: greetingNamePos,
           theme: activeThemeKey,
           snow: !!showSnow,
           photos: customPhotos
@@ -6002,6 +6256,7 @@
           if (!card || typeof card !== 'object') return;
           if (card.msg) greetingText = String(card.msg).trim().slice(0, 36);
           if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
+          if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
           if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
           if (typeof card.snow === 'boolean') showSnow = card.snow;
           if (Array.isArray(card.photos) && card.photos.length > 0) {
@@ -6010,6 +6265,8 @@
           }
           greetingInput.value = greetingText;
           if (greetingFromInput) greetingFromInput.value = greetingFrom;
+          if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
+          particleNameCacheKey = '';
           uploadPaletteUniform();
           updatePageTitle();
           updateControlsUI();
@@ -6307,7 +6564,7 @@
 
         drawSnow(fxCtx, dt, elapsed);
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
-        drawGreeting(fxCtx, palette, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
+        drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
 
         if (sparkBursts.length > 0) {
           fxCtx.save();

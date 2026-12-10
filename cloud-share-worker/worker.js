@@ -44,6 +44,7 @@ function sanitizeCard(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const msg = String(raw.msg || 'Merry Christmas').trim().slice(0, 36) || 'Merry Christmas';
   const from = String(raw.from || '').trim().slice(0, 16);
+  const namePos = raw.namePos === 'tl' ? 'tl' : 'tr';
   const theme = ALLOWED_THEMES.has(raw.theme) ? raw.theme : 'pinkgold';
   const snow = raw.snow !== false;
   const inputPhotos = Array.isArray(raw.photos) ? raw.photos.slice(0, MAX_PHOTOS) : [];
@@ -61,7 +62,7 @@ function sanitizeCard(raw) {
     });
   }
 
-  return { msg, from, theme, snow, photos, createdAt: Date.now() };
+  return { msg, from, namePos, theme, snow, photos, createdAt: Date.now() };
 }
 
 export default {
