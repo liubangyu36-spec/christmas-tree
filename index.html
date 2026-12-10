@@ -765,6 +765,7 @@
     <div class="scene-actions">
       <button id="music-toggle" type="button" class="pill-btn">播放音乐</button>
       <button id="btn-share" type="button" class="pill-btn" aria-haspopup="dialog" aria-controls="share-modal">分享</button>
+      <button id="btn-toggle-tools" type="button" class="pill-btn" aria-expanded="false" aria-controls="dock zoom-dock">工具</button>
     </div>
     <div id="zoom-dock" class="hidden" aria-label="画面缩放、平移与亮度控制" title="拖拽滑块或使用滚轮/双指缩放整个画面">
       <button id="btn-zoom-in" type="button" class="zoom-step-btn" aria-label="放大">+</button>
@@ -1051,7 +1052,7 @@
       let greetingText = 'Merry Christmas';
       let greetingFrom = '';
       const params = new URLSearchParams(window.location.search);
-      const editingMode = params.get('edit') === '1';
+      let toolsVisible = params.get('edit') === '1';
 
       const THEME_CODE_TO_KEY = { '': 'pinkgold', p: 'pinkgold', e: 'emeraldgold', i: 'icegalaxy' };
       const THEME_KEY_TO_CODE = { pinkgold: '', emeraldgold: 'e', icegalaxy: 'i' };
@@ -4438,6 +4439,7 @@
 
       // ---------- Controls UI & Clean Mode ----------
       const dock = document.getElementById('dock');
+      const btnToggleTools = document.getElementById('btn-toggle-tools');
       const themeButtons = document.querySelectorAll('.theme-btn');
       const btnGift = document.getElementById('btn-gift');
       const btnSnow = document.getElementById('btn-snow');
@@ -4506,11 +4508,27 @@
       backgroundMusic.addEventListener('error', syncMusicButton);
       syncMusicButton();
 
+      function setToolsButtonState(button, visible) {
+        button.classList.toggle('active', visible);
+        button.setAttribute('aria-expanded', String(visible));
+        button.textContent = visible ? '收起工具' : '工具';
+      }
+
+      btnToggleTools.addEventListener('click', () => {
+        toolsVisible = !toolsVisible;
+        if (!toolsVisible) {
+          brightPopover.classList.add('hidden');
+          updateBrightPopoverUI(false);
+        }
+        updateControlsUI();
+      });
+
       function updateControlsUI() {
         const greetingVisible = showGreeting && greetingTriggered;
         const customCount = treePhotos.filter((p) => !p.isSample).length;
-        dock.classList.toggle('hidden', !editingMode);
-        zoomDock.classList.toggle('hidden', !editingMode);
+        dock.classList.toggle('hidden', !toolsVisible);
+        zoomDock.classList.toggle('hidden', !toolsVisible);
+        setToolsButtonState(btnToggleTools, toolsVisible);
         themeButtons.forEach((btn) => setButtonState(btn, btn.dataset.theme === activeThemeKey));
         setButtonState(btnGift, introActive);
         setButtonState(btnSnow, showSnow);
@@ -5147,6 +5165,7 @@
         const toastEl = clone.querySelector('#toast');
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
+        setToolsButtonState(clone.querySelector('#btn-toggle-tools'), false);
         ['gl-canvas', 'fx-canvas'].forEach((id) => {
           const cv = clone.querySelector('#' + id);
           if (cv) { cv.removeAttribute('width'); cv.removeAttribute('height'); cv.removeAttribute('style'); }
@@ -5393,7 +5412,7 @@
           fxCtx.restore();
         }
 
-        if (editingMode && hintOpacity > 0.01) {
+        if (toolsVisible && hintOpacity > 0.01) {
           fxCtx.save();
           const isPortrait = width < height;
           fxCtx.globalAlpha = hintOpacity * 0.60;
