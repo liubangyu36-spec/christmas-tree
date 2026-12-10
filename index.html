@@ -3878,6 +3878,578 @@
         return null;
       }
 
+      // ---------- Distant Starry Night Sky, Shooting Stars & Two Stargazers Leaning Against the Tree ----------
+      const nightSkyStars = (() => {
+        let sd = 91823;
+        const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+        const arr = [];
+        for (let i = 0; i < 58; i++) {
+          let ux = rnd();
+          let uy = 0.03 + Math.pow(rnd(), 1.35) * 0.50;
+          // Keep distant stars gently flanking the night sky outside the dense tree center
+          if (Math.abs(ux - 0.5) < 0.14 && uy > 0.16) {
+            ux = ux < 0.5 ? (0.04 + rnd() * 0.28) : (0.68 + rnd() * 0.28);
+          }
+          arr.push({
+            ux, uy,
+            r: i < 12 ? (1.35 + rnd() * 0.95) : (0.65 + rnd() * 0.95),
+            a: i < 12 ? (0.58 + rnd() * 0.34) : (0.24 + rnd() * 0.42),
+            ph: rnd() * Math.PI * 2,
+            tw: 1.1 + rnd() * 2.4,
+            isCross: i < 10,
+            warm: rnd() < 0.45
+          });
+        }
+        return arr;
+      })();
+
+      const skyMeteors = [];
+      let nextMeteorIn = 4.5;
+      function spawnShootingStar(fromCouple) {
+        const goRight = Math.random() < 0.65;
+        const sx = fromCouple
+          ? width * (goRight ? (0.22 + Math.random() * 0.24) : (0.54 + Math.random() * 0.24))
+          : width * (goRight ? (0.08 + Math.random() * 0.38) : (0.54 + Math.random() * 0.38));
+        const sy = height * (0.06 + Math.random() * 0.18);
+        const ang = goRight ? (0.24 + Math.random() * 0.22) : (Math.PI - 0.24 - Math.random() * 0.22);
+        const spd = Math.min(width, height) * (0.55 + Math.random() * 0.25);
+        skyMeteors.push({
+          x: sx, y: sy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          len: Math.max(54, Math.min(135, width * 0.11)),
+          life: 0,
+          maxLife: 0.95 + Math.random() * 0.45
+        });
+      }
+
+      function drawNightSkyAndMeteors(ctx, dt, elapsed, palette) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const skyVis = introActive ? smoothstepJS(INTRO_OPEN_TIME, INTRO_SPIRAL_END, introElapsed) : 1.0;
+        const baseVis = 0.25 + 0.75 * skyVis;
+        for (let i = 0; i < nightSkyStars.length; i++) {
+          const s = nightSkyStars[i];
+          const tw = 0.48 + 0.52 * Math.sin(elapsed * s.tw + s.ph);
+          const alpha = s.a * tw * baseVis;
+          if (alpha <= 0.03) continue;
+          const x = s.ux * width;
+          const y = s.uy * height;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.warm ? palette.starEdge : '#f6f9ff';
+          ctx.beginPath();
+          ctx.arc(x, y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+          if (s.isCross) {
+            const arm = s.r * (2.6 + tw * 1.8);
+            ctx.strokeStyle = s.warm ? palette.starCore : '#ffffff';
+            ctx.lineWidth = 0.85;
+            ctx.globalAlpha = alpha * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(x - arm, y); ctx.lineTo(x + arm, y);
+            ctx.moveTo(x, y - arm); ctx.lineTo(x, y + arm);
+            ctx.stroke();
+          }
+        }
+
+        if (!introActive) {
+          nextMeteorIn -= dt;
+          if (nextMeteorIn <= 0 && skyMeteors.length < 2) {
+            spawnShootingStar(false);
+            nextMeteorIn = 9.5 + Math.random() * 6.0;
+          }
+        }
+        for (let i = skyMeteors.length - 1; i >= 0; i--) {
+          const m = skyMeteors[i];
+          m.life += dt;
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          const prog = m.life / m.maxLife;
+          if (prog >= 1) { skyMeteors.splice(i, 1); continue; }
+          const fade = Math.sin(prog * Math.PI);
+          const spd = Math.hypot(m.vx, m.vy) || 1;
+          const tx = m.x - (m.vx / spd) * m.len * (0.45 + 0.55 * fade);
+          const ty = m.y - (m.vy / spd) * m.len * (0.45 + 0.55 * fade);
+          const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+          grad.addColorStop(0, `rgba(255, 254, 245, ${(0.92 * fade).toFixed(3)})`);
+          grad.addColorStop(0.28, `rgba(${palette.starHalo[0]}, ${palette.starHalo[1]}, ${palette.starHalo[2]}, ${(0.52 * fade).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 240, 200, 0)');
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.95 * fade;
+          ctx.fillStyle = '#fffef8';
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Two little figures sitting under the Christmas tree, leaning against the trunk & gazing up at the stars
+      const COUPLE_FLOOR_Y = -1.78;
+      const COUPLE_ANCHOR_ANG = 1.84;
+      const COUPLE_SIN = Math.sin(COUPLE_ANCHOR_ANG);
+      const COUPLE_COS = Math.cos(COUPLE_ANCHOR_ANG);
+      let coupleHitRect = null;
+      let coupleHovered = false;
+      let coupleGlowPulse = 0;
+      const coupleHearts = [];
+
+      function coupleLocalToWorld(lx, ly, lz) {
+        return {
+          wx: lx * COUPLE_COS + lz * COUPLE_SIN,
+          wy: COUPLE_FLOOR_Y + ly,
+          wz: -lx * COUPLE_SIN + lz * COUPLE_COS
+        };
+      }
+
+      const COUPLE_MODEL = (() => {
+        let sd = 73319;
+        const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+
+        // Volumetric anatomical capsules & spheres (local trunk-tangent frame: x=right, y=up from floor, z=outward from trunk)
+        const parts = [
+          // --- Person 1 (Left, slightly taller, leaning comfortably back against trunk, gazing upward) ---
+          { kind: 'cap', p: 1, a: [-0.21, 0.06, 0.42], b: [-0.25, 0.22, 0.63], r0: 0.056, r1: 0.048, role: 'body' }, // left thigh (bent up)
+          { kind: 'cap', p: 1, a: [-0.25, 0.22, 0.63], b: [-0.23, 0.045, 0.76], r0: 0.044, r1: 0.036, role: 'body' }, // left calf
+          { kind: 'cap', p: 1, a: [-0.23, 0.04, 0.76], b: [-0.23, 0.04, 0.83], r0: 0.038, r1: 0.034, role: 'boot' }, // left boot
+          { kind: 'cap', p: 1, a: [-0.11, 0.06, 0.42], b: [-0.10, 0.12, 0.65], r0: 0.054, r1: 0.045, role: 'body' }, // right thigh (relaxed)
+          { kind: 'cap', p: 1, a: [-0.10, 0.12, 0.65], b: [-0.08, 0.045, 0.80], r0: 0.042, r1: 0.035, role: 'body' }, // right calf
+          { kind: 'cap', p: 1, a: [-0.08, 0.04, 0.80], b: [-0.07, 0.04, 0.87], r0: 0.036, r1: 0.032, role: 'boot' }, // right boot
+          { kind: 'cap', p: 1, a: [-0.17, 0.07, 0.40], b: [-0.16, 0.22, 0.32], r0: 0.106, r1: 0.095, role: 'coat' }, // lower coat/hips
+          { kind: 'cap', p: 1, a: [-0.16, 0.21, 0.32], b: [-0.155, 0.36, 0.25], r0: 0.095, r1: 0.086, role: 'coat' }, // upper torso leaning on trunk
+          { kind: 'cap', p: 1, a: [-0.24, 0.34, 0.26], b: [-0.28, 0.22, 0.44], r0: 0.038, r1: 0.032, role: 'body' }, // left upper arm
+          { kind: 'cap', p: 1, a: [-0.28, 0.22, 0.44], b: [-0.24, 0.24, 0.61], r0: 0.031, r1: 0.026, role: 'body' }, // left forearm resting on knee
+          { kind: 'cap', p: 1, a: [-0.07, 0.33, 0.26], b: [-0.05, 0.21, 0.36], r0: 0.036, r1: 0.030, role: 'body' }, // right upper arm
+          { kind: 'cap', p: 1, a: [-0.05, 0.21, 0.36], b: [-0.01, 0.16, 0.47], r0: 0.029, r1: 0.025, role: 'body' }, // right forearm holding hand
+          { kind: 'cap', p: 1, a: [-0.20, 0.388, 0.27], b: [-0.11, 0.388, 0.27], r0: 0.044, r1: 0.044, role: 'scarf' }, // scarf wrap
+          { kind: 'scarfTail', p: 1, pts: [[-0.19, 0.37, 0.31], [-0.23, 0.29, 0.37], [-0.26, 0.20, 0.40]], r0: 0.030, r1: 0.020, swaySign: -1 },
+          { kind: 'head', p: 1, c: [-0.155, 0.498, 0.278], r: 0.093, chin: [-0.15, 0.482, 0.365], crown: [-0.16, 0.580, 0.228], beanie: false },
+
+          // --- Person 2 (Right, slightly petite, snuggled close, head tilted up, right hand softly pointing at stars) ---
+          { kind: 'cap', p: 2, a: [0.10, 0.055, 0.43], b: [0.11, 0.18, 0.63], r0: 0.050, r1: 0.042, role: 'body' }, // left thigh
+          { kind: 'cap', p: 2, a: [0.11, 0.18, 0.63], b: [0.13, 0.042, 0.76], r0: 0.040, r1: 0.032, role: 'body' }, // left calf
+          { kind: 'cap', p: 2, a: [0.13, 0.038, 0.76], b: [0.14, 0.038, 0.82], r0: 0.034, r1: 0.030, role: 'boot' }, // left boot
+          { kind: 'cap', p: 2, a: [0.19, 0.055, 0.42], b: [0.22, 0.16, 0.61], r0: 0.050, r1: 0.042, role: 'body' }, // right thigh
+          { kind: 'cap', p: 2, a: [0.22, 0.16, 0.61], b: [0.23, 0.042, 0.74], r0: 0.040, r1: 0.032, role: 'body' }, // right calf
+          { kind: 'cap', p: 2, a: [0.23, 0.038, 0.74], b: [0.24, 0.038, 0.80], r0: 0.034, r1: 0.030, role: 'boot' }, // right boot
+          { kind: 'cap', p: 2, a: [0.145, 0.065, 0.41], b: [0.12, 0.20, 0.33], r0: 0.098, r1: 0.088, role: 'coat' }, // lower coat/skirt
+          { kind: 'cap', p: 2, a: [0.12, 0.19, 0.33], b: [0.095, 0.33, 0.27], r0: 0.088, r1: 0.078, role: 'coat' }, // upper torso leaning gently toward P1 & trunk
+          { kind: 'cap', p: 2, a: [0.025, 0.31, 0.28], b: [0.03, 0.20, 0.38], r0: 0.033, r1: 0.028, role: 'body' }, // left upper arm
+          { kind: 'cap', p: 2, a: [0.03, 0.20, 0.38], b: [0.00, 0.16, 0.47], r0: 0.027, r1: 0.024, role: 'body' }, // left forearm holding hand
+          { kind: 'cap', p: 2, a: [0.17, 0.31, 0.29], b: [0.265, 0.365, 0.40], r0: 0.033, r1: 0.027, role: 'body' }, // right upper arm raised
+          { kind: 'cap', p: 2, a: [0.265, 0.365, 0.40], b: [0.355, 0.54, 0.48], r0: 0.026, r1: 0.020, role: 'point' }, // right forearm pointing up at stars!
+          { kind: 'cap', p: 2, a: [0.045, 0.362, 0.29], b: [0.14, 0.358, 0.29], r0: 0.040, r1: 0.040, role: 'scarf' }, // scarf wrap
+          { kind: 'scarfTail', p: 2, pts: [[0.14, 0.345, 0.31], [0.20, 0.26, 0.34], [0.25, 0.18, 0.36]], r0: 0.028, r1: 0.018, swaySign: 1 },
+          { kind: 'head', p: 2, c: [0.075, 0.458, 0.295], r: 0.085, chin: [0.078, 0.445, 0.376], crown: [0.060, 0.546, 0.242], beanie: true }
+        ];
+
+        // Luminous 3D stardust rim & accent particles distributed across both figures
+        const dots = [];
+        const addDot = (x, y, z, col, sz, al, sway = 0, scatterScale = 1) => {
+          const ang = rnd() * Math.PI * 2;
+          dots.push({
+            x, y, z, col, sz, al, sway,
+            ph: rnd() * Math.PI * 2,
+            tw: 1.8 + rnd() * 2.8,
+            dx: Math.cos(ang) * (0.45 + rnd() * 1.1) * scatterScale,
+            dy: (0.45 + rnd() * 1.35) * scatterScale,
+            dz: Math.sin(ang) * (0.45 + rnd() * 1.1) * scatterScale
+          });
+        };
+
+        const sampleCapsule = (a, b, r0, r1, count, col, sz, al, rimTopBias) => {
+          for (let i = 0; i < count; i++) {
+            const t = (i + rnd() * 0.7) / count;
+            const cx = a[0] + (b[0] - a[0]) * t;
+            const cy = a[1] + (b[1] - a[1]) * t;
+            const cz = a[2] + (b[2] - a[2]) * t;
+            const rad = (r0 + (r1 - r0) * t) * (0.86 + rnd() * 0.20);
+            const phi = rnd() * Math.PI * 2;
+            const ox = Math.cos(phi) * rad;
+            const oz = Math.sin(phi) * rad;
+            const oy = rimTopBias ? Math.abs(Math.sin(phi)) * rad * 0.45 : (rnd() - 0.5) * rad * 0.35;
+            const isGlint = (i % 13 === 0);
+            addDot(cx + ox, cy + oy, cz + oz, isGlint ? 3 : col, isGlint ? sz * 1.35 : sz, al);
+          }
+        };
+
+        for (let i = 0; i < parts.length; i++) {
+          const pt = parts[i];
+          if (pt.kind === 'cap') {
+            const col = pt.role === 'scarf' ? 1 : (pt.role === 'point' ? 2 : 0);
+            const cnt = pt.role === 'coat' ? 26 : (pt.role === 'scarf' ? 22 : (pt.role === 'boot' ? 7 : 12));
+            const al = pt.role === 'scarf' ? 0.94 : (pt.role === 'point' ? 0.90 : 0.72);
+            sampleCapsule(pt.a, pt.b, pt.r0, pt.r1, cnt, col, pt.role === 'scarf' ? 1.02 : 0.84, al, pt.role !== 'coat');
+          } else if (pt.kind === 'scarfTail') {
+            for (let s = 0; s < pt.pts.length - 1; s++) {
+              const p0 = pt.pts[s], p1 = pt.pts[s + 1];
+              for (let j = 0; j < 10; j++) {
+                const u = j / 10;
+                const sway = ((s + u) / (pt.pts.length - 1)) * pt.swaySign;
+                addDot(
+                  p0[0] + (p1[0] - p0[0]) * u + (rnd() - 0.5) * 0.025,
+                  p0[1] + (p1[1] - p0[1]) * u + (rnd() - 0.5) * 0.020,
+                  p0[2] + (p1[2] - p0[2]) * u + (rnd() - 0.5) * 0.025,
+                  j === 8 ? 3 : 1, j === 8 ? 1.28 : 0.96, 0.94, sway
+                );
+              }
+            }
+          } else if (pt.kind === 'head') {
+            // Luminous backlit halo around head sphere + upturned gaze contour
+            for (let k = 0; k < 44; k++) {
+              const u = rnd() * 2 - 1;
+              const phi = rnd() * Math.PI * 2;
+              const sq = Math.sqrt(Math.max(0, 1 - u * u));
+              const rx = Math.cos(phi) * sq * pt.r * 1.03;
+              const ry = u * pt.r * 1.05;
+              const rz = Math.sin(phi) * sq * pt.r * 1.03;
+              const isCrownRim = u > 0.25 || rz > pt.r * 0.35;
+              addDot(pt.c[0] + rx, pt.c[1] + ry, pt.c[2] + rz, isCrownRim ? (k % 6 === 0 ? 3 : 2) : 0, isCrownRim ? 0.98 : 0.76, isCrownRim ? 0.90 : 0.58);
+            }
+            // Upturned chin/face starlight edge
+            addDot(pt.chin[0], pt.chin[1], pt.chin[2], 2, 1.05, 0.88);
+            if (pt.beanie) {
+              // Cute glowing winter beanie pom-pom
+              for (let k = 0; k < 10; k++) {
+                const a = (k / 10) * Math.PI * 2;
+                addDot(pt.crown[0] + Math.cos(a) * 0.028, pt.crown[1] + 0.015 + Math.sin(a) * 0.026, pt.crown[2] + (rnd() - 0.5) * 0.022, k === 0 ? 3 : 2, k === 0 ? 1.38 : 0.92, 0.95);
+              }
+            }
+          }
+        }
+
+        // Warm starlight glints at their clasped hands & fingertip pointing at the stars
+        addDot(-0.005, 0.16, 0.475, 3, 1.55, 0.96);
+        addDot(0.36, 0.55, 0.49, 3, 1.60, 0.98);
+
+        // Gentle rising wish-motes drifting softly upward above the couple toward the starry sky
+        const wishMotes = [];
+        for (let i = 0; i < 11; i++) {
+          wishMotes.push({
+            lx: -0.22 + rnd() * 0.56,
+            lz: 0.28 + rnd() * 0.32,
+            baseY: 0.44 + rnd() * 0.18,
+            spanY: 0.48 + rnd() * 0.48,
+            speed: 0.16 + rnd() * 0.14,
+            ph: rnd() * Math.PI * 2,
+            col: i % 3 === 0 ? 1 : (i % 3 === 1 ? 0 : 3),
+            sz: 0.72 + rnd() * 0.58
+          });
+        }
+
+        return { parts, dots, wishMotes };
+      })();
+
+      function isPointOnCouple(x, y) {
+        if (!coupleHitRect) return false;
+        return Math.abs(x - coupleHitRect.cx) <= coupleHitRect.rx && Math.abs(y - coupleHitRect.cy) <= coupleHitRect.ry;
+      }
+
+      function triggerCoupleStargaze(screenX, screenY) {
+        coupleGlowPulse = 1.0;
+        spawnGiftOrnamentBurst(screenX, screenY);
+        spawnShootingStar(true);
+        playWishSparkleSfx();
+        coupleHearts.push({
+          lx: -0.02 + (Math.random() - 0.5) * 0.08,
+          ly: 0.62,
+          lz: 0.34,
+          life: 0,
+          maxLife: 3.0
+        });
+      }
+
+      function drawStargazerCouple(ctx, palette, dt, elapsed, curRevealH) {
+        coupleHitRect = null;
+        if (coupleGlowPulse > 0) coupleGlowPulse = Math.max(0, coupleGlowPulse - dt * 1.15);
+
+        const revealA = introActive ? clamp01((0.26 - curRevealH) / 0.28) : 1.0;
+        const morphFade = clamp01(1 - morphProgress * 1.55);
+        const vis = revealA * morphFade;
+        if (vis <= 0.02) return;
+
+        const centerW = coupleLocalToWorld(0.0, 0.26, 0.42);
+        const centerProj = projectWorld(centerW.wx, centerW.wy, centerW.wz);
+        if (!centerProj) return;
+
+        // Smooth depth dimming when rotated behind the glowing tree trunk
+        const isFront = centerProj.rz >= -0.18;
+        const depthAlpha = isFront ? 1.0 : Math.max(0.36, 0.36 + ((centerProj.rz + 0.95) / 0.77) * 0.64);
+        const totalAlpha = Math.min(1, vis * depthAlpha);
+        if (totalAlpha <= 0.04) return;
+
+        const aspect = width / Math.max(1, height);
+        const fovScale = getFovScale(aspect);
+        const sprites = getOrnamentSprites(activeThemeKey);
+        const breath1 = Math.sin(elapsed * 1.55) * 0.006;
+        const breath2 = Math.sin(elapsed * 1.55 + 0.85) * 0.005;
+        const gazeNod = Math.sin(elapsed * 0.85) * 0.008;
+        const windWave = Math.sin(elapsed * 2.15) * 0.028 + Math.sin(elapsed * 3.6) * 0.010;
+        const hoverBoost = (coupleHovered ? 0.22 : 0) + coupleGlowPulse * 0.45;
+
+        const rimColor = activeThemeKey === 'emeraldgold'
+          ? 'rgba(255, 224, 134,'
+          : (activeThemeKey === 'icegalaxy' ? 'rgba(186, 232, 255,' : 'rgba(255, 218, 178,');
+        const scarfColor = activeThemeKey === 'emeraldgold'
+          ? 'rgba(255, 96, 122,'
+          : (activeThemeKey === 'icegalaxy' ? 'rgba(130, 214, 255,' : 'rgba(255, 134, 198,');
+
+        function projLocal(lx, ly, lz, pIdx) {
+          const b = pIdx === 1 ? breath1 : (pIdx === 2 ? breath2 : 0);
+          const w = coupleLocalToWorld(lx, ly + b, lz);
+          const pr = projectWorld(w.wx, w.wy, w.wz);
+          if (!pr) return null;
+          pr.pxPerUnit = (fovScale * height * 0.5) / pr.viewZ;
+          return pr;
+        }
+
+        // 0. Soft warm ground starlight cushion right where the couple sits
+        const baseProj = projLocal(0.0, 0.015, 0.52, 0);
+        if (baseProj) {
+          const poolR = Math.max(18, baseProj.pxPerUnit * 0.52);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const pg = ctx.createRadialGradient(baseProj.x, baseProj.y, poolR * 0.06, baseProj.x, baseProj.y, poolR);
+          pg.addColorStop(0, `rgba(${palette.starHalo[0]}, ${palette.starHalo[1]}, ${palette.starHalo[2]}, ${(0.24 * totalAlpha * (1 + hoverBoost)).toFixed(3)})`);
+          pg.addColorStop(0.55, `${scarfColor}${(0.12 * totalAlpha).toFixed(3)})`);
+          pg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.ellipse(baseProj.x, baseProj.y, poolR * 1.18, poolR * 0.44, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 1. Collect & painter-sort 3D anatomical silhouette parts back-to-front
+        const drawList = [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        const trackBounds = (x, y, pad) => {
+          if (x - pad < minX) minX = x - pad;
+          if (x + pad > maxX) maxX = x + pad;
+          if (y - pad < minY) minY = y - pad;
+          if (y + pad > maxY) maxY = y + pad;
+        };
+
+        for (let i = 0; i < COUPLE_MODEL.parts.length; i++) {
+          const pt = COUPLE_MODEL.parts[i];
+          if (pt.kind === 'cap') {
+            const pa = projLocal(pt.a[0], pt.a[1], pt.a[2], pt.p);
+            const pb = projLocal(pt.b[0], pt.b[1], pt.b[2], pt.p);
+            if (!pa || !pb) continue;
+            const ra = Math.max(1.8, pt.r0 * pa.pxPerUnit);
+            const rb = Math.max(1.6, pt.r1 * pb.pxPerUnit);
+            trackBounds(pa.x, pa.y, ra);
+            trackBounds(pb.x, pb.y, rb);
+            drawList.push({ kind: 'cap', viewZ: (pa.viewZ + pb.viewZ) * 0.5, pa, pb, ra, rb, role: pt.role, p: pt.p });
+          } else if (pt.kind === 'scarfTail') {
+            const p0 = projLocal(pt.pts[0][0], pt.pts[0][1], pt.pts[0][2], pt.p);
+            const p1 = projLocal(pt.pts[1][0] + windWave * 0.55 * pt.swaySign, pt.pts[1][1], pt.pts[1][2] + Math.abs(windWave) * 0.35, pt.p);
+            const p2 = projLocal(pt.pts[2][0] + windWave * 1.15 * pt.swaySign, pt.pts[2][1] + Math.sin(elapsed * 2.4) * 0.008, pt.pts[2][2] + Math.abs(windWave) * 0.65, pt.p);
+            if (!p0 || !p1 || !p2) continue;
+            drawList.push({ kind: 'scarfTail', viewZ: (p0.viewZ + p1.viewZ + p2.viewZ) / 3, p0, p1, p2, r0: Math.max(1.5, pt.r0 * p0.pxPerUnit), p: pt.p });
+          } else if (pt.kind === 'head') {
+            const pc = projLocal(pt.c[0], pt.c[1] + gazeNod * (pt.p === 1 ? 0.8 : 1.0), pt.c[2], pt.p);
+            const pChin = projLocal(pt.chin[0], pt.chin[1] + gazeNod * 1.25, pt.chin[2], pt.p);
+            const pCrown = projLocal(pt.crown[0], pt.crown[1] + gazeNod * 0.5, pt.crown[2], pt.p);
+            if (!pc || !pChin || !pCrown) continue;
+            const rPx = Math.max(3.2, pt.r * pc.pxPerUnit);
+            trackBounds(pc.x, pc.y, rPx * 1.3);
+            drawList.push({ kind: 'head', viewZ: pc.viewZ - 0.01, pc, pChin, pCrown, rPx, beanie: pt.beanie, p: pt.p });
+          }
+        }
+        drawList.sort((a, b) => b.viewZ - a.viewZ);
+
+        // Layer A: Seamless 3-Pass Backlit Velvet 3D Silhouettes (no internal joint seams!)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Pass A1: Warm backlit starlight rim silhouette behind all body parts & heads
+        for (let i = 0; i < drawList.length; i++) {
+          const item = drawList[i];
+          if (item.kind === 'cap' && item.role !== 'scarf') {
+            const { pa, pb, ra, rb } = item;
+            ctx.strokeStyle = `${rimColor}${(0.44 * totalAlpha * (1 + hoverBoost * 0.65)).toFixed(3)})`;
+            ctx.lineWidth = (ra + rb) + 2.8;
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          } else if (item.kind === 'head') {
+            const { pc, pChin, rPx } = item;
+            const rimG = ctx.createRadialGradient(pc.x, pc.y - rPx * 0.22, rPx * 0.45, pc.x, pc.y, rPx * 1.48);
+            rimG.addColorStop(0, `${rimColor}${(0.46 * totalAlpha * (1 + hoverBoost * 0.7)).toFixed(3)})`);
+            rimG.addColorStop(0.68, `${rimColor}${(0.22 * totalAlpha).toFixed(3)})`);
+            rimG.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = rimG;
+            ctx.beginPath();
+            ctx.arc(pc.x, pc.y, rPx * 1.48, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `${rimColor}${(0.44 * totalAlpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(pChin.x, pChin.y, rPx * 0.42 + 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Pass A2: Unified midnight-velvet body cores (fuses limbs & torso smoothly with zero joint rings!)
+        for (let i = 0; i < drawList.length; i++) {
+          const item = drawList[i];
+          if (item.kind === 'cap' && item.role !== 'scarf') {
+            const { pa, pb, ra, rb } = item;
+            ctx.strokeStyle = `rgba(11, 5, 22, ${(0.88 * totalAlpha).toFixed(3)})`;
+            ctx.lineWidth = (ra + rb) + 0.4;
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          } else if (item.kind === 'head') {
+            const { pc, pChin, rPx } = item;
+            ctx.fillStyle = `rgba(12, 6, 24, ${(0.90 * totalAlpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(pChin.x, pChin.y, rPx * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(pc.x, pc.y, rPx, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Pass A3: Cozy glowing scarves, crown starlight rim arcs, and beanie pom-pom on top
+        for (let i = 0; i < drawList.length; i++) {
+          const item = drawList[i];
+          if (item.kind === 'cap' && item.role === 'scarf') {
+            const { pa, pb, ra, rb } = item;
+            ctx.strokeStyle = `${scarfColor}${(0.88 * totalAlpha).toFixed(3)})`;
+            ctx.lineWidth = (ra + rb) * 0.95;
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          } else if (item.kind === 'scarfTail') {
+            const { p0, p1, p2, r0 } = item;
+            ctx.strokeStyle = `${scarfColor}${(0.82 * totalAlpha).toFixed(3)})`;
+            ctx.lineWidth = Math.max(2.0, r0 * 1.48);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
+            ctx.stroke();
+          } else if (item.kind === 'head') {
+            const { pc, pCrown, rPx, beanie } = item;
+            ctx.strokeStyle = `${rimColor}${(0.72 * totalAlpha).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.2, rPx * 0.14);
+            ctx.beginPath();
+            ctx.arc(pc.x, pc.y, rPx * 0.96, -Math.PI * 0.92, -Math.PI * 0.08);
+            ctx.stroke();
+            if (beanie) {
+              ctx.fillStyle = `rgba(255, 248, 240, ${(0.86 * totalAlpha).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(pCrown.x, pCrown.y, Math.max(2.0, rPx * 0.30), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+
+        // Layer B: Luminous 3D Stardust Rim & Scarf Particles (blends seamlessly with the 74,000-particle Christmas tree!)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const scatter = morphProgress * 1.25;
+        const brightMul = Math.max(0.78, Math.min(1.28, curBrightFactor));
+        for (let i = 0; i < COUPLE_MODEL.dots.length; i++) {
+          const d = COUPLE_MODEL.dots[i];
+          const lx = d.x + (d.sway ? windWave * d.sway : 0) + d.dx * scatter;
+          const ly = d.y + (d.x < 0 ? breath1 : breath2) + d.dy * scatter;
+          const lz = d.z + (d.sway ? Math.abs(windWave) * Math.abs(d.sway) * 0.55 : 0) + d.dz * scatter;
+          const w = coupleLocalToWorld(lx, ly, lz);
+          const pr = projectWorld(w.wx, w.wy, w.wz);
+          if (!pr) continue;
+          const tw = 0.66 + 0.34 * Math.sin(elapsed * d.tw + d.ph);
+          const alpha = Math.min(1, totalAlpha * d.al * tw * brightMul * (1 + hoverBoost * 0.45));
+          if (alpha <= 0.04) continue;
+          const sz = Math.max(2.0, d.sz * 3.0 * pr.scale * (d.col === 3 ? (0.85 + 0.32 * tw) : 1.0));
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(sprites[d.col], pr.x - sz * 0.5, pr.y - sz * 0.5, sz, sz);
+        }
+
+        // Tiny drifting golden wish-motes rising gently from above the couple toward the stars
+        for (let i = 0; i < COUPLE_MODEL.wishMotes.length; i++) {
+          const m = COUPLE_MODEL.wishMotes[i];
+          const cycle = ((elapsed * m.speed + m.ph) % 1 + 1) % 1;
+          const lx = m.lx + Math.sin(elapsed * 1.4 + m.ph * 5) * 0.035;
+          const ly = m.baseY + cycle * m.spanY;
+          const lz = m.lz + Math.cos(elapsed * 1.1 + m.ph * 4) * 0.025;
+          const w = coupleLocalToWorld(lx, ly, lz);
+          const pr = projectWorld(w.wx, w.wy, w.wz);
+          if (!pr) continue;
+          const fade = Math.sin(cycle * Math.PI);
+          const alpha = Math.min(1, totalAlpha * 0.72 * fade * (1 + hoverBoost * 0.5));
+          if (alpha <= 0.04) continue;
+          const sz = Math.max(2.0, m.sz * 3.8 * pr.scale);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(sprites[m.col], pr.x - sz * 0.5, pr.y - sz * 0.5, sz, sz);
+        }
+
+        // Luminous rising stardust heart when clicked
+        for (let i = coupleHearts.length - 1; i >= 0; i--) {
+          const h = coupleHearts[i];
+          h.life += dt;
+          const prog = h.life / h.maxLife;
+          if (prog >= 1) { coupleHearts.splice(i, 1); continue; }
+          const fade = Math.sin(prog * Math.PI);
+          const w = coupleLocalToWorld(h.lx + Math.sin(prog * 4.5) * 0.05, h.ly + prog * 0.92, h.lz + 0.08);
+          const pr = projectWorld(w.wx, w.wy, w.wz);
+          if (!pr) continue;
+          const hr = Math.max(10, 19 * pr.scale * (0.65 + 0.50 * Math.sin(prog * Math.PI * 0.7)));
+
+          // Soft dark backing so the glowing heart pops clearly over the tree particles
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
+          const hg = ctx.createRadialGradient(pr.x, pr.y, hr * 0.1, pr.x, pr.y, hr * 1.5);
+          hg.addColorStop(0, `rgba(10, 4, 18, ${(0.55 * fade).toFixed(3)})`);
+          hg.addColorStop(1, 'rgba(10, 4, 18, 0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, hr * 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          for (let k = 0; k < 24; k++) {
+            const t = (k / 24) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) / 16;
+            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+            const px = pr.x + hx * hr;
+            const py = pr.y + hy * hr;
+            const sz = Math.max(3.6, 6.0 * pr.scale);
+            ctx.globalAlpha = Math.min(1, fade * 0.98);
+            ctx.drawImage(sprites[k % 4 === 0 ? 3 : 1], px - sz * 0.5, py - sz * 0.5, sz, sz);
+          }
+        }
+        ctx.restore();
+
+        // Register clickable hit box when couple is visible in front of the trunk
+        if (totalAlpha > 0.55 && isFinite(minX) && isFinite(maxX)) {
+          const cx = (minX + maxX) * 0.5;
+          const cy = (minY + maxY) * 0.5;
+          coupleHitRect = {
+            cx, cy,
+            rx: Math.max(24, (maxX - minX) * 0.5 + 10),
+            ry: Math.max(22, (maxY - minY) * 0.5 + 10)
+          };
+          if (coupleHovered && !hoveredPhotoId && !starHovered) {
+            drawGiftPillLabel(ctx, '靠在树下看星星 · 点我许愿', cx, minY - 6);
+          }
+        }
+      }
+
       // ---------- Resize & Full-Scene Drag/Pinch/Wheel Zoom + Pan Controls ----------
       const zoomDock = document.getElementById('zoom-dock');
       const zoomTrack = document.getElementById('zoom-track');
@@ -4174,8 +4746,10 @@
           const overStar = isPointOnStar(pos.x, pos.y);
           const overGift = isPointOnGiftBox(pos.x, pos.y);
           const hitPhoto = (!overStar && !overGift) ? findPhotoAtPoint(pos.x, pos.y) : null;
+          const overCouple = (!overStar && !overGift && !hitPhoto) ? isPointOnCouple(pos.x, pos.y) : false;
           hoveredPhotoId = hitPhoto ? hitPhoto.id : null;
-          const clickable = overStar || overGift || !!hitPhoto;
+          coupleHovered = overCouple;
+          const clickable = overStar || overGift || !!hitPhoto || overCouple;
           const desiredCursor = clickable ? 'pointer' : (panMode ? 'move' : '');
           if (overStar !== starHovered || glCanvas.style.cursor !== desiredCursor) {
             starHovered = overStar;
@@ -4213,6 +4787,7 @@
           else {
             const hitPhoto = findPhotoAtPoint(pos.x, pos.y);
             if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy);
+            else if (isPointOnCouple(pos.x, pos.y)) triggerCoupleStargaze(pos.x, pos.y);
             else if (!introActive) triggerWish(pos.x, pos.y);
           }
         }
@@ -4229,8 +4804,8 @@
       }
 
       glCanvas.addEventListener('pointerup', (e) => endPointer(e, false));
-      glCanvas.addEventListener('pointerleave', () => { starHovered = false; hoveredPhotoId = null; glCanvas.style.cursor = panMode ? 'move' : ''; });
-      glCanvas.addEventListener('pointercancel', (e) => { endPointer(e, true); starHovered = false; hoveredPhotoId = null; glCanvas.style.cursor = panMode ? 'move' : ''; });
+      glCanvas.addEventListener('pointerleave', () => { starHovered = false; hoveredPhotoId = null; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
+      glCanvas.addEventListener('pointercancel', (e) => { endPointer(e, true); starHovered = false; hoveredPhotoId = null; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
 
       glCanvas.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -4976,6 +5551,40 @@
           ctx.beginPath(); ctx.arc(px, py, 1.4 + rnd() * 1.3, 0, Math.PI * 2); ctx.fill();
         }
 
+        // Two little stargazers leaning against the trunk base on the share poster
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        const posterRim = rgbStr(pal.colors[3], 0.78);
+        const posterScarf = rgbStr(pal.colors[1], 0.90);
+        const drawMiniPerson = (ox, headY, headR, leanX, raiseHand) => {
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = posterRim;
+          ctx.lineWidth = 10.5;
+          ctx.beginPath(); ctx.moveTo(treeCx + ox, floorY - 3); ctx.lineTo(treeCx + ox + leanX, headY + headR + 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(14, 7, 26, 0.88)';
+          ctx.lineWidth = 8.5;
+          ctx.beginPath(); ctx.moveTo(treeCx + ox, floorY - 3); ctx.lineTo(treeCx + ox + leanX, headY + headR + 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(treeCx + ox, floorY - 3); ctx.lineTo(treeCx + ox + (ox < 0 ? -9 : 9), floorY + 2); ctx.stroke();
+          if (raiseHand) {
+            ctx.strokeStyle = posterRim;
+            ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.moveTo(treeCx + ox + 3, headY + headR + 4); ctx.lineTo(treeCx + ox + 13, headY - 2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(14, 7, 26, 0.88)';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.moveTo(treeCx + ox + 3, headY + headR + 4); ctx.lineTo(treeCx + ox + 13, headY - 2); ctx.stroke();
+          }
+          ctx.strokeStyle = posterScarf;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(treeCx + ox + leanX - 3, headY + headR + 2); ctx.lineTo(treeCx + ox + leanX + 4, headY + headR + 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(14, 7, 26, 0.90)';
+          ctx.strokeStyle = posterRim;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(treeCx + ox + leanX, headY, headR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        };
+        drawMiniPerson(-9, floorY - 26, 5.2, 1.5, false);
+        drawMiniPerson(7, floorY - 23, 4.7, -2.0, true);
+        ctx.restore();
+
         // 7 Scalloped Pine Foliage Tiers (~760 layered glowing stardust particles)
         for (let i = 0; i < 760; i++) {
           const h = 1 - Math.sqrt(rnd()); // denser gracefully across broader lower tiers
@@ -5370,6 +5979,8 @@
           renderFallback2D(elapsed, palette);
         }
 
+        drawNightSkyAndMeteors(fxCtx, dt, elapsed, palette);
+        drawStargazerCouple(fxCtx, palette, dt, elapsed, curRevealH);
         drawHangingPhotos(fxCtx, palette, elapsed, curRevealH);
 
         if (giftPose) drawParticleGiftBox(fxCtx, giftPose, palette, elapsed);
