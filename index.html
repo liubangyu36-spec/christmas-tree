@@ -172,15 +172,6 @@
     }
     .pill-btn.primary:hover { filter: brightness(1.06); }
 
-    .pill-btn.share-accent {
-      background: linear-gradient(135deg, rgba(248, 180, 217, 0.24), rgba(245, 201, 110, 0.24));
-      border-color: rgba(255, 214, 166, 0.45);
-      color: #fff6e8;
-    }
-    .pill-btn.share-accent:hover {
-      background: linear-gradient(135deg, rgba(248, 180, 217, 0.36), rgba(245, 201, 110, 0.36));
-    }
-
     .swatch {
       width: 8px;
       height: 8px;
@@ -506,16 +497,23 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .music-toggle {
+    .scene-actions {
       position: fixed;
       top: max(46px, calc(env(safe-area-inset-top) + 12px));
       right: max(12px, env(safe-area-inset-right));
       z-index: 25;
+      display: flex;
+      gap: 8px;
+    }
+    .scene-actions .pill-btn {
       min-height: 44px;
+      padding-inline: 14px;
       background: rgba(16, 10, 20, 0.78);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
+    .scene-actions .pill-btn:hover,
+    .scene-actions .pill-btn.active { background: rgba(72, 38, 65, 0.87); }
 
     /* Sleek Vertical Drag-to-Zoom Control Rail */
     #zoom-dock {
@@ -764,7 +762,10 @@
     <canvas id="gl-canvas" aria-label="粉金星河3D粒子圣诞树"></canvas>
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
-    <button id="music-toggle" type="button" class="pill-btn music-toggle">播放音乐</button>
+    <div class="scene-actions">
+      <button id="music-toggle" type="button" class="pill-btn">播放音乐</button>
+      <button id="btn-share" type="button" class="pill-btn" aria-haspopup="dialog" aria-controls="share-modal">分享</button>
+    </div>
     <div id="zoom-dock" class="hidden" aria-label="画面缩放、平移与亮度控制" title="拖拽滑块或使用滚轮/双指缩放整个画面">
       <button id="btn-zoom-in" type="button" class="zoom-step-btn" aria-label="放大">+</button>
       <div id="zoom-track" role="slider" aria-label="画面缩放比例" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" tabindex="0">
@@ -864,13 +865,6 @@
             <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>
           </svg>
           <span id="btn-photos-label">照片</span>
-        </button>
-        <button id="btn-share" type="button" class="pill-btn share-accent" title="复制链接或保存微信二维码">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-            <path d="m8.6 13.5 6.8 4m0-11-6.8 4"/>
-          </svg>
-          <span>分享</span>
         </button>
         <button id="btn-export-html" type="button" class="pill-btn" title="打包当前圣诞树、照片与音乐为单个网页">导出网页</button>
       </div>
@@ -1056,7 +1050,8 @@
       let showGreeting = true;
       let greetingText = 'Merry Christmas';
       let greetingFrom = '';
-      let cleanMode = false;
+      const params = new URLSearchParams(window.location.search);
+      const editingMode = params.get('edit') === '1';
 
       const THEME_CODE_TO_KEY = { '': 'pinkgold', p: 'pinkgold', e: 'emeraldgold', i: 'icegalaxy' };
       const THEME_KEY_TO_CODE = { pinkgold: '', emeraldgold: 'e', icegalaxy: 'i' };
@@ -1105,18 +1100,15 @@
         if (EMBEDDED_PRESET.msg) greetingText = String(EMBEDDED_PRESET.msg).trim().slice(0, 36);
         if (EMBEDDED_PRESET.from) greetingFrom = String(EMBEDDED_PRESET.from).trim().slice(0, 16);
         if (EMBEDDED_PRESET.theme && PALETTES[EMBEDDED_PRESET.theme]) activeThemeKey = EMBEDDED_PRESET.theme;
-        if (EMBEDDED_PRESET.clean) cleanMode = true;
       }
 
       try {
-        const params = new URLSearchParams(window.location.search);
         const packed = params.get('s');
         if (packed) {
           const decoded = decodeSharePayload(packed);
           if (decoded.msg) greetingText = decoded.msg;
           if (decoded.from) greetingFrom = decoded.from;
           if (PALETTES[decoded.theme]) activeThemeKey = decoded.theme;
-          if (decoded.clean) cleanMode = true;
         } else {
           const msg = params.get('msg');
           if (msg && msg.trim()) greetingText = msg.trim().slice(0, 36);
@@ -1124,7 +1116,6 @@
           if (from && from.trim()) greetingFrom = from.trim().slice(0, 16);
           const th = params.get('theme');
           if (th && PALETTES[th]) activeThemeKey = th;
-          if (params.get('clean') === '1') cleanMode = true;
         }
       } catch (_) {}
       updatePageTitle();
@@ -4518,8 +4509,8 @@
       function updateControlsUI() {
         const greetingVisible = showGreeting && greetingTriggered;
         const customCount = treePhotos.filter((p) => !p.isSample).length;
-        dock.classList.toggle('hidden', cleanMode);
-        zoomDock.classList.toggle('hidden', cleanMode);
+        dock.classList.toggle('hidden', !editingMode);
+        zoomDock.classList.toggle('hidden', !editingMode);
         themeButtons.forEach((btn) => setButtonState(btn, btn.dataset.theme === activeThemeKey));
         setButtonState(btnGift, introActive);
         setButtonState(btnSnow, showSnow);
@@ -5402,7 +5393,7 @@
           fxCtx.restore();
         }
 
-        if (!cleanMode && hintOpacity > 0.01) {
+        if (editingMode && hintOpacity > 0.01) {
           fxCtx.save();
           const isPortrait = width < height;
           fxCtx.globalAlpha = hintOpacity * 0.60;
