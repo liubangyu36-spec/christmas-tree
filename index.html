@@ -515,6 +515,17 @@
     .scene-actions .pill-btn:hover,
     .scene-actions .pill-btn.active { background: rgba(72, 38, 65, 0.87); }
 
+    #open-gift {
+      position: absolute;
+      z-index: 2;
+      min-height: 44px;
+      transform: translate(-50%, -50%);
+      border-color: rgba(255, 218, 166, 0.48);
+      background: rgba(25, 13, 28, 0.84);
+      color: #fff2d8;
+    }
+    #open-gift[hidden] { display: none; }
+
     /* Sleek Vertical Drag-to-Zoom Control Rail */
     #zoom-dock {
       position: fixed;
@@ -762,6 +773,7 @@
     <canvas id="gl-canvas" aria-label="粉金星河3D粒子圣诞树"></canvas>
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
+    <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
     <div class="scene-actions">
       <button id="music-toggle" type="button" class="pill-btn">播放音乐</button>
       <button id="btn-share" type="button" class="pill-btn" aria-haspopup="dialog" aria-controls="share-modal">分享</button>
@@ -929,7 +941,10 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <audio id="background-music" preload="none" loop src="./background-music.mp3"></audio>
+  <audio id="background-music" preload="none" loop>
+    <source src="./background-music.m4a" type="audio/mp4">
+    <source src="./background-music.mp3" type="audio/mpeg">
+  </audio>
   <script>
     (() => {
       const stageWrap = document.getElementById('stage-wrap');
@@ -1171,8 +1186,10 @@
       let fwPhotoHitRects = [];
       let fwPhotoCursor = 0;
 
-      // Particle Gift Box (2 Shakes) -> Ascending Starlight -> Apex Star -> Descending Spiral Reveal State
+      // Gift box idle loop, followed by the starlight reveal after a click.
       const GIFT_FLOOR_Y = -1.86;
+      const GIFT_IDLE_PERIOD = 2.25;
+      const GIFT_SHAKE_DURATION = 0.44;
       const INTRO_OPEN_TIME = 1.66;
       const INTRO_APEX_TIME = 2.84;
       const INTRO_SPIRAL_START = 2.98;
@@ -1180,14 +1197,14 @@
       const INTRO_TOTAL_TIME = 6.20;
       let introActive = true;
       let introElapsed = 0;
+      let giftWaitElapsed = 0;
       let introPopFired = false;
       let introApexFired = false;
-      let introShake1Sparked = false;
-      let introShake2Sparked = false;
       let introRevealH = 1.20;
       let introFloorReveal = 0.36;
       let introStarVis = 0;
       let lastGiftScreen = { x: -999, y: -999, r: 60, visible: false };
+      const openGiftButton = document.getElementById('open-gift');
       const giftSparks = [];
       const cometTrail = [];
       let cometHead = null;
@@ -2108,10 +2125,10 @@
         morphProgress = 0;
         introActive = true;
         introElapsed = 0;
+        giftWaitElapsed = 0;
         introPopFired = false;
         introApexFired = false;
-        introShake1Sparked = false;
-        introShake2Sparked = false;
+        lastGiftScreen.visible = false;
         introRevealH = 1.20;
         introFloorReveal = 0.36;
         introStarVis = 0;
@@ -2138,7 +2155,12 @@
       function triggerGiftOpenNow() {
         if (!introActive || introElapsed >= INTRO_OPEN_TIME) return;
         introElapsed = INTRO_OPEN_TIME;
+        lastGiftScreen.visible = false;
+        openGiftButton.hidden = true;
+        if (!musicHasPlayed && backgroundMusic.paused) playBackgroundMusic();
+        unlockAudio();
       }
+      openGiftButton.addEventListener('click', triggerGiftOpenNow);
 
       function isPointOnGiftBox(x, y) {
         if (!lastGiftScreen.visible) return false;
@@ -2146,58 +2168,37 @@
         return dx * dx + dy * dy <= lastGiftScreen.r * lastGiftScreen.r;
       }
 
-      function computeGiftPose(t) {
-        let tiltZ = 0, tiltX = 0, twistY = 0, hopY = 0;
-        let scaleY = 1, scaleXZ = 1;
+      function computeGiftPose(time, opening) {
+        let tiltZ = 0, twistY = 0, hopY = 0;
         let lidLift = 0, lidScatter = 0, baseScatter = 0;
-        let heartPulse = 0.45 + 0.15 * Math.sin(t * 5.0);
+        let heartPulse = 0.45 + 0.15 * Math.sin(time * 5.0);
         let boxAlpha = 1, lidAlpha = 1;
 
-        if (t < 0.30) {
-          const p = clamp01(t / 0.30);
-          boxAlpha = smoothstepJS(0.0, 0.24, t);
-          lidAlpha = boxAlpha;
-          hopY = (1 - Math.pow(p, 0.5)) * 0.18;
-        } else if (t < 0.84) {
-          const p = (t - 0.30) / 0.54;
-          const env = Math.sin(p * Math.PI);
-          tiltZ = Math.sin(p * Math.PI * 3.0) * 0.17 * env;
-          twistY = Math.sin(p * Math.PI * 3.0) * 0.08 * env;
-          hopY = Math.abs(Math.sin(p * Math.PI * 3.0)) * 0.075 * env;
-          lidLift = 0.07 * env;
-          heartPulse = 0.65 + 0.40 * env;
-        } else if (t < 1.00) {
-          heartPulse = 0.72 + 0.12 * Math.sin(t * 14);
-        } else if (t < INTRO_OPEN_TIME) {
-          const p = (t - 1.00) / (INTRO_OPEN_TIME - 1.00);
-          if (p < 0.76) {
-            const q = p / 0.76;
-            const env = Math.sin(q * Math.PI);
-            tiltZ = Math.sin(q * Math.PI * 4.0) * 0.24 * env;
-            tiltX = Math.sin(q * Math.PI * 2.0) * 0.095 * env;
-            twistY = Math.cos(q * Math.PI * 4.0) * 0.10 * env;
-            hopY = Math.abs(Math.sin(q * Math.PI * 2.0)) * 0.14 * env;
-            lidLift = 0.13 * env;
-            heartPulse = 0.90 + 0.45 * env;
-          } else {
-            const sq = smoothstepJS(0.76, 1.0, p);
-            tiltZ = Math.sin(p * Math.PI * 14.0) * 0.05 * (1 - sq * 0.5);
-            scaleY = 1 - 0.13 * sq;
-            scaleXZ = 1 + 0.09 * sq;
-            lidLift = 0.09 * (1 - sq * 0.4);
-            heartPulse = 1.25 + 0.35 * sq;
-          }
-        } else {
-          const openT = t - INTRO_OPEN_TIME;
-          lidScatter = clamp01(openT / 0.95);
-          lidLift = 0.12 + lidScatter * 0.65;
+        if (opening) {
+          lidScatter = clamp01(time / 0.95);
+          lidLift = smoothstepJS(0, 0.16, time) * 0.12 + lidScatter * 0.65;
           lidAlpha = 1 - smoothstepJS(0.18, 0.88, lidScatter);
-          baseScatter = smoothstepJS(0.32, 1.48, openT);
-          boxAlpha = 1 - smoothstepJS(0.45, 1.38, openT);
-          heartPulse = Math.max(0, 1.4 * (1 - smoothstepJS(0.0, 0.55, openT)));
+          baseScatter = smoothstepJS(0.32, 1.48, time);
+          boxAlpha = 1 - smoothstepJS(0.45, 1.38, time);
+          heartPulse = Math.max(0, 1.4 * (1 - smoothstepJS(0.0, 0.55, time)));
+        } else if (time < 0.30) {
+          boxAlpha = smoothstepJS(0.0, 0.24, time);
+          lidAlpha = boxAlpha;
+          hopY = (1 - Math.sqrt(time / 0.30)) * 0.18;
+        } else {
+          const cycle = (time - 0.30) % GIFT_IDLE_PERIOD;
+          if (cycle < GIFT_SHAKE_DURATION) {
+            const progress = cycle / GIFT_SHAKE_DURATION;
+            const envelope = Math.sin(progress * Math.PI);
+            const sway = Math.sin(progress * Math.PI * 2) * envelope;
+            tiltZ = sway * 0.20;
+            twistY = sway * 0.09;
+            hopY = Math.abs(sway) * 0.043;
+            heartPulse += envelope * 0.27;
+          }
         }
 
-        return { tiltZ, tiltX, twistY, hopY, scaleY, scaleXZ, lidLift, lidScatter, baseScatter, heartPulse, boxAlpha, lidAlpha };
+        return { tiltZ, twistY, hopY, lidLift, lidScatter, baseScatter, heartPulse, boxAlpha, lidAlpha };
       }
 
       function computeCometWorldPos(t) {
@@ -2229,18 +2230,12 @@
 
       function updateIntro(dt, palette) {
         if (!introActive) { cometHead = null; return null; }
+        if (introElapsed < INTRO_OPEN_TIME) {
+          giftWaitElapsed += dt;
+          return computeGiftPose(giftWaitElapsed, false);
+        }
         introElapsed += dt;
 
-        if (!introShake1Sparked && introElapsed >= 0.56) {
-          introShake1Sparked = true;
-          spawnGiftSparksAtWorld(0, GIFT_FLOOR_Y + GIFT_BOX_H, 0, 12, 0.65, palette, 1.0);
-          playGiftShakeSfx(0.75);
-        }
-        if (!introShake2Sparked && introElapsed >= 1.24) {
-          introShake2Sparked = true;
-          spawnGiftSparksAtWorld(0, GIFT_FLOOR_Y + GIFT_BOX_H, 0, 22, 0.90, palette, 1.1);
-          playGiftShakeSfx(1.0);
-        }
         if (!introPopFired && introElapsed >= INTRO_OPEN_TIME) {
           introPopFired = true;
           spawnGiftSparksAtWorld(0, GIFT_FLOOR_Y + GIFT_BOX_H, 0, 48, 1.15, palette, 1.45);
@@ -2287,7 +2282,18 @@
           cometHead = null; cometTrail.length = 0; lastGiftScreen.visible = false;
           return null;
         }
-        return computeGiftPose(introElapsed);
+        return computeGiftPose(introElapsed - INTRO_OPEN_TIME, true);
+      }
+
+      function positionOpenGiftButton() {
+        const anchor = lastGiftScreen.visible
+          ? projectWorld(0, GIFT_FLOOR_Y + GIFT_BOX_H + 0.24, 0)
+          : null;
+        openGiftButton.hidden = !anchor || anchor.x < 0 || anchor.x > width || anchor.y < 0 || anchor.y > height;
+        if (!openGiftButton.hidden) {
+          openGiftButton.style.left = `${Math.round(anchor.x)}px`;
+          openGiftButton.style.top = `${Math.max(24, Math.round(anchor.y))}px`;
+        }
       }
 
       function drawParticleGiftBox(ctx, pose, palette, elapsed) {
@@ -2296,13 +2302,11 @@
         const sprites = getGiftSprites(activeThemeKey);
         const uiScale = Math.max(0.85, Math.min(1.9, height / 400));
         const cz = Math.cos(pose.tiltZ), sz = Math.sin(pose.tiltZ);
-        const cxB = Math.cos(pose.tiltX), sxB = Math.sin(pose.tiltX);
         const cyB = Math.cos(pose.twistY), syB = Math.sin(pose.twistY);
 
         function applyBoxRot(x, y, z) {
           const x1 = x * cz - y * sz, y1 = x * sz + y * cz;
-          const y2 = y1 * cxB - z * sxB, z2 = y1 * sxB + z * cxB;
-          return [x1 * cyB - z2 * syB, y2, x1 * syB + z2 * cyB];
+          return [x1 * cyB - z * syB, y1, x1 * syB + z * cyB];
         }
 
         const centerProj = projectWorld(0, GIFT_FLOOR_Y + pose.hopY + GIFT_BOX_H * 0.56, 0);
@@ -2332,7 +2336,7 @@
           const layerAlpha = pt.isLid ? pose.lidAlpha : pose.boxAlpha;
           if (layerAlpha <= 0.01) continue;
 
-          let lx = pt.x * pose.scaleXZ, ly = pt.y * pose.scaleY, lz = pt.z * pose.scaleXZ;
+          let lx = pt.x, ly = pt.y, lz = pt.z;
           if (pt.isHeart) {
             const swirl = elapsed * 2.4, ch = Math.cos(swirl), sh = Math.sin(swirl), hr = 0.82 + 0.25 * pose.heartPulse;
             const hx = lx * ch - lz * sh, hz = lx * sh + lz * ch;
@@ -3153,13 +3157,6 @@
         g2.gain.setValueAtTime(0.20, t0); g2.gain.exponentialRampToValueAtTime(0.001, t0 + dur * 0.45);
         o2.connect(g2); g2.connect(g);
         o1.start(t0); o2.start(t0); o1.stop(t0 + dur + 0.02); o2.stop(t0 + dur + 0.02);
-      }
-      function playGiftShakeSfx(power = 0.8) {
-        const ac = getReadyAudio();
-        if (!ac) return;
-        const base = 720 + Math.random() * 140;
-        playChimeTone(base, 0.22, 0.022 * power, 0);
-        playChimeTone(base * 1.25, 0.24, 0.018 * power, 0.06);
       }
       function playGiftOpenSfx() {
         const ac = getReadyAudio();
@@ -4684,6 +4681,7 @@
       }
 
       const activePointers = new Map();
+      let pendingSceneTap = null;
       let pinchStartDist = 0;
       let pinchStartCamDist = camDist;
       let pinchLastMidX = 0;
@@ -4695,6 +4693,7 @@
       glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
       glCanvas.addEventListener('pointerdown', (e) => {
+        pendingSceneTap = null;
         unlockAudio();
         const pos = getLocalPos(e);
         activePointers.set(e.pointerId, pos);
@@ -4776,21 +4775,10 @@
       });
 
       function endPointer(e, isCancel) {
-        const pos = getLocalPos(e);
-        const wasSingleTap = !isCancel && isDragging && !dragMoved && !didPinch && !isZoomDragging && activePointers.size <= 1;
+        const wasSingleTap = !isCancel && e.button === 0 && activePointers.has(e.pointerId) &&
+          activePointers.size === 1 && isDragging && !dragMoved && !didPinch && !isZoomDragging;
+        pendingSceneTap = wasSingleTap ? getLocalPos(e) : null;
         activePointers.delete(e.pointerId);
-        if (wasSingleTap) {
-          hasInteracted = true;
-          if (e.button === 0 && !musicHasPlayed && backgroundMusic.paused) playBackgroundMusic();
-          if (isPointOnGiftBox(pos.x, pos.y)) triggerGiftOpenNow();
-          else if (isPointOnStar(pos.x, pos.y)) launchStarFireworks();
-          else {
-            const hitPhoto = findPhotoAtPoint(pos.x, pos.y);
-            if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy);
-            else if (isPointOnCouple(pos.x, pos.y)) triggerCoupleStargaze(pos.x, pos.y);
-            else if (!introActive) triggerWish(pos.x, pos.y);
-          }
-        }
         if (activePointers.size === 0) {
           isDragging = false;
           didPinch = false;
@@ -4804,6 +4792,22 @@
       }
 
       glCanvas.addEventListener('pointerup', (e) => endPointer(e, false));
+      // The trusted click keeps media playback inside the iOS user gesture.
+      glCanvas.addEventListener('click', () => {
+        if (!pendingSceneTap) return;
+        const { x, y } = pendingSceneTap;
+        pendingSceneTap = null;
+        hasInteracted = true;
+        if (!introActive && !musicHasPlayed && backgroundMusic.paused) playBackgroundMusic();
+        if (isPointOnGiftBox(x, y)) triggerGiftOpenNow();
+        else if (isPointOnStar(x, y)) launchStarFireworks();
+        else {
+          const hitPhoto = findPhotoAtPoint(x, y);
+          if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy);
+          else if (isPointOnCouple(x, y)) triggerCoupleStargaze(x, y);
+          else if (!introActive) triggerWish(x, y);
+        }
+      });
       glCanvas.addEventListener('pointerleave', () => { starHovered = false; hoveredPhotoId = null; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
       glCanvas.addEventListener('pointercancel', (e) => { endPointer(e, true); starHovered = false; hoveredPhotoId = null; coupleHovered = false; glCanvas.style.cursor = panMode ? 'move' : ''; });
 
@@ -5057,15 +5061,17 @@
       const backgroundMusic = document.getElementById('background-music');
       const musicButton = document.getElementById('music-toggle');
       let musicHasPlayed = false;
+      let musicPlaying = false;
 
       function syncMusicButton() {
-        const playing = !backgroundMusic.paused && !backgroundMusic.error;
-        musicButton.classList.toggle('active', playing);
-        musicButton.textContent = playing ? '暂停音乐' : '播放音乐';
+        const active = !backgroundMusic.paused && !backgroundMusic.error;
+        musicButton.classList.toggle('active', active);
+        musicButton.textContent = active ? (musicPlaying ? '暂停音乐' : '音乐加载中…') : '播放音乐';
       }
 
       function playBackgroundMusic() {
-        backgroundMusic.play().catch((error) => {
+        if (backgroundMusic.error) backgroundMusic.load();
+        backgroundMusic.play()?.catch((error) => {
           if (error.name !== 'AbortError') showToast('音乐未能播放，请点击「播放音乐」重试');
           syncMusicButton();
         });
@@ -5075,12 +5081,16 @@
         if (backgroundMusic.paused) playBackgroundMusic();
         else backgroundMusic.pause();
       });
-      backgroundMusic.addEventListener('play', () => {
+      backgroundMusic.addEventListener('play', syncMusicButton);
+      backgroundMusic.addEventListener('playing', () => {
         musicHasPlayed = true;
+        musicPlaying = true;
         syncMusicButton();
       });
-      backgroundMusic.addEventListener('pause', syncMusicButton);
-      backgroundMusic.addEventListener('error', syncMusicButton);
+      ['pause', 'waiting', 'error'].forEach((event) => backgroundMusic.addEventListener(event, () => {
+        musicPlaying = false;
+        syncMusicButton();
+      }));
       syncMusicButton();
 
       function setToolsButtonState(button, visible) {
@@ -5752,7 +5762,8 @@
         const clone = document.documentElement.cloneNode(true);
         const embeddedAudio = clone.querySelector('#background-music');
         if (!embeddedAudio.src.startsWith('data:')) {
-          const response = await fetch(backgroundMusic.src);
+          const audioUrl = backgroundMusic.currentSrc || backgroundMusic.src || backgroundMusic.querySelector('source').src;
+          const response = await fetch(audioUrl);
           if (!response.ok) throw new Error('Cannot load background music');
           const musicFile = await response.blob();
           embeddedAudio.src = await new Promise((resolve, reject) => {
@@ -5761,6 +5772,7 @@
             reader.onerror = () => reject(reader.error);
             reader.readAsDataURL(musicFile);
           });
+          embeddedAudio.querySelectorAll('source').forEach((source) => source.remove());
         }
         clone.querySelector('#scene-loading').hidden = false;
         ['dock', 'zoom-dock', 'share-modal', 'photo-modal', 'photo-lightbox', 'greeting-bar', 'bright-popover'].forEach((id) => {
@@ -5774,6 +5786,7 @@
         const toastEl = clone.querySelector('#toast');
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
+        clone.querySelector('#open-gift').hidden = true;
         setToolsButtonState(clone.querySelector('#btn-toggle-tools'), false);
         ['gl-canvas', 'fx-canvas'].forEach((id) => {
           const cv = clone.querySelector('#' + id);
@@ -5914,7 +5927,7 @@
         }
 
         if (!isDragging) {
-          const autoSpin = (introActive && introElapsed < INTRO_OPEN_TIME) ? 0.055 : 0.15;
+          const autoSpin = (introActive && introElapsed < INTRO_OPEN_TIME) ? 0 : 0.15;
           rotY += autoSpin * dt + velY;
           velY *= Math.pow(0.05, dt);
           if (Math.abs(velY) < 0.00005) velY = 0;
@@ -5985,6 +5998,7 @@
 
         if (giftPose) drawParticleGiftBox(fxCtx, giftPose, palette, elapsed);
         else lastGiftScreen.visible = false;
+        positionOpenGiftButton();
         drawStarlightComet(fxCtx, palette, elapsed);
         updateAndDrawGiftSparks(fxCtx, dt);
 
@@ -6023,15 +6037,15 @@
           fxCtx.restore();
         }
 
-        if (toolsVisible && hintOpacity > 0.01) {
+        if (toolsVisible && !introActive && hintOpacity > 0.01) {
           fxCtx.save();
           const isPortrait = width < height;
           fxCtx.globalAlpha = hintOpacity * 0.60;
           fxCtx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
           fxCtx.fillStyle = '#f5e1ee';
-          const hintText = (introActive && introElapsed < INTRO_OPEN_TIME)
-            ? '礼盒正在晃动开启 · 点击可立即拆封'
-            : (isPortrait ? '点星星放烟花 · 点铃铛/拐杖/袜子看照片 · 拖拽缩放条/双指缩放' : '点星星放烟花祝福 · 点铃铛/拐杖/袜子看照片 · 拖拽右侧滑块/滚轮/右键拖拽缩放');
+          const hintText = isPortrait
+            ? '点星星放烟花 · 点铃铛/拐杖/袜子看照片 · 拖拽缩放条/双指缩放'
+            : '点星星放烟花祝福 · 点铃铛/拐杖/袜子看照片 · 拖拽右侧滑块/滚轮/右键拖拽缩放';
           if (isPortrait) {
             fxCtx.textAlign = 'center';
             fxCtx.textBaseline = 'bottom';
