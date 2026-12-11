@@ -664,39 +664,16 @@
       top: 0;
       left: 0;
       z-index: 16;
-      display: grid;
-      place-items: center;
-      gap: 3px;
-      min-width: 72px;
-      min-height: 46px;
-      padding: 8px 5px 2px;
-      border: none;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
       background: transparent;
-      color: #fff0ca;
-      text-shadow: 0 1px 4px #130919;
-      font: inherit;
-      font-size: 12px;
       cursor: pointer;
     }
     #santa-photo-gift[hidden] { display: none; }
-    #santa-photo-gift[data-stage="card"] .santa-photo-box { display: none; }
-    .ground-polaroid {
-      width: 35px;
-      height: 27px;
-      border: 1px solid #e9e3f2;
-      border-radius: 3px;
-      overflow: hidden;
-      box-shadow: 0 0 13px rgba(255, 210, 234, 0.65);
-      transform: rotate(-9deg);
-    }
-    .ground-polaroid::before {
-      content: '';
-      display: block;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(145deg, #f5f5fd, #a8b9d3 54%, #e7d4e3);
-    }
-    #santa-photo-gift:not([data-stage="card"]) .ground-polaroid { display: none; }
+    #santa-photo-gift:focus-visible { outline: 2px solid #ffe4b7; outline-offset: 3px; }
     .polaroid-upload-slot {
       display: flex;
       align-items: center;
@@ -726,31 +703,6 @@
     }
     #polaroid-slot-img[hidden], #btn-polaroid-remove[hidden] { display: none; }
     .polaroid-upload-slot .pill-btn { min-height: 44px; }
-    .santa-photo-box {
-      position: relative;
-      width: 32px;
-      height: 23px;
-      border: 1px solid #ffd3b0;
-      border-radius: 4px;
-      background:
-        linear-gradient(90deg, transparent 43%, #ffdb9f 44%, #ffdb9f 56%, transparent 57%),
-        linear-gradient(transparent 34%, #ffdb9f 35%, #ffdb9f 46%, transparent 47%),
-        linear-gradient(125deg, #df81b1, #612749);
-      box-shadow: 0 0 16px rgba(255, 151, 205, 0.72), inset 0 0 5px rgba(255, 214, 200, 0.58);
-    }
-    .santa-photo-box::before, .santa-photo-box::after {
-      content: '';
-      position: absolute;
-      top: -8px;
-      left: 50%;
-      width: 10px;
-      height: 7px;
-      border-radius: 50%;
-      border: 1.5px solid #ffdda8;
-      box-shadow: 0 0 6px #ffcca3;
-    }
-    .santa-photo-box::before { transform: translateX(-94%) rotate(24deg); }
-    .santa-photo-box::after { transform: translateX(-6%) rotate(-24deg); }
     #sleigh-ticket {
       position: absolute;
       top: 0;
@@ -1225,11 +1177,7 @@
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
-    <button id="santa-photo-gift" type="button" aria-label="拆开圣诞老人的礼物" aria-haspopup="dialog" aria-controls="photo-lightbox" hidden>
-      <span class="santa-photo-box" aria-hidden="true"></span>
-      <span class="ground-polaroid" aria-hidden="true"></span>
-      <span id="santa-photo-action">拆礼物</span>
-    </button>
+    <button id="santa-photo-gift" type="button" aria-label="拆开圣诞老人的礼物" aria-haspopup="dialog" aria-controls="photo-lightbox" hidden></button>
     <button id="sleigh-ticket" type="button" aria-haspopup="dialog" aria-controls="reply-dialog" hidden>
       雪夜车票<time></time>
     </button>
@@ -2690,7 +2638,7 @@
         sleighTicket = null;
         sleighTicketBtn.hidden = true;
         lastTicketPass = -1;
-        if (santaPhotoGift?.stage !== 'card') clearSantaPhotoGift();
+        clearSantaPhotoGift();
         hasClickedStar = false;
         hintOpacity = 1;
         giftSparks.length = 0;
@@ -4844,7 +4792,13 @@
       const santaTrailSparks = [];
       const santaFlightHistory = []; // Curved flight-streak ribbon trail points
       const santaWindWisps = [];     // Staggered luminous air-stream scratch wisps
-      const santaDroppedGifts = [];  // Falling glowing particle gifts sprinkled when Santa is clicked
+      const santaDroppedGifts = [];
+      const SANTA_GIFT_PALETTES = [
+        { box: [255, 114, 168], ribbon: [255, 232, 148], glow: 1 },
+        { box: [255, 198, 92], ribbon: [255, 108, 140], glow: 0 },
+        { box: [108, 224, 178], ribbon: [255, 232, 148], glow: 0 },
+        { box: [126, 206, 255], ribbon: [255, 250, 255], glow: 2 }
+      ];
       let santaHitRect = null;
       let santaHovered = false;
       let santaBurstPulse = 0;
@@ -4858,72 +4812,73 @@
       let sleighTicket = null;
       let lastTicketPass = -1;
       const santaPhotoGiftBtn = document.getElementById('santa-photo-gift');
-      const santaPhotoAction = document.getElementById('santa-photo-action');
       let santaPhotoGift = null;
       let autoPhotoGiftDropped = false;
 
-      function clearSantaPhotoGift() {
+      function removeSantaPhotoGift() {
+        const index = santaDroppedGifts.indexOf(santaPhotoGift);
+        if (index >= 0) santaDroppedGifts.splice(index, 1);
         santaPhotoGift = null;
-        autoPhotoGiftDropped = false;
         santaPhotoGiftBtn.hidden = true;
       }
 
-      function dropSantaPhotoGift(x, y) {
-        if (santaPhotoGift || !polaroidPhoto) return false;
-        santaPhotoGift = {
-          stage: 'gift',
-          fromX: clamp01(x / width),
-          fromY: clamp01(y / height),
-          toX: sleighTicket ? 1 - sleighTicket.toX : (x < width * 0.52 ? 0.73 : 0.27),
-          toY: 0.69,
-          age: 0
+      function clearSantaPhotoGift() {
+        removeSantaPhotoGift();
+        autoPhotoGiftDropped = false;
+      }
+
+      function makeSantaGift(x, y, scale, direction, spread, pal, kind) {
+        return {
+          x: x + spread * 46 * scale + (Math.random() - 0.5) * 14,
+          y: y + (Math.random() - 0.5) * 12,
+          vx: spread * (145 + Math.random() * 65) + direction * (16 + Math.random() * 24),
+          vy: -42 - Math.random() * 78,
+          rot: (Math.random() - 0.5) * 0.8,
+          vrot: (Math.random() - 0.5) * 2.1,
+          swayAmp: 18 + Math.random() * 22,
+          swayFreq: 2.0 + Math.random() * 1.8,
+          swayPh: Math.random() * Math.PI * 2,
+          sz: (11.5 + Math.random() * 5) * Math.max(0.75, scale),
+          kind, pal,
+          floorY: height * (0.81 + Math.random() * 0.11),
+          life: 0,
+          maxLife: 7.5 + Math.random() * 2.2,
+          sparkAcc: 0,
+          landed: false
         };
+      }
+
+      function queueSantaGift(gift) {
+        if (santaDroppedGifts.length >= 38) {
+          const oldest = santaDroppedGifts.findIndex((item) => item !== santaPhotoGift);
+          if (oldest >= 0) santaDroppedGifts.splice(oldest, 1);
+        }
+        santaDroppedGifts.push(gift);
+      }
+
+      function dropSantaPhotoGift(x, y, scale, direction) {
+        if (santaPhotoGift || !polaroidPhoto) return false;
+        const pal = SANTA_GIFT_PALETTES[Math.floor(Math.random() * SANTA_GIFT_PALETTES.length)];
+        santaPhotoGift = makeSantaGift(x, y, scale, direction, (Math.random() - 0.5) * 0.78, pal, 'box');
+        queueSantaGift(santaPhotoGift);
         autoPhotoGiftDropped = true;
-        santaPhotoGiftBtn.dataset.stage = 'gift';
-        santaPhotoGiftBtn.setAttribute('aria-label', '拆开圣诞老人的礼物');
-        santaPhotoGiftBtn.removeAttribute('aria-haspopup');
-        santaPhotoAction.textContent = '拆礼物';
+        polaroidRevealed = false;
         return true;
       }
 
-      function updateSantaPhotoGift(dt) {
-        if (!santaPhotoGift) return;
-        const gift = santaPhotoGift;
-        gift.age += dt;
-        const progress = replyReducedMotion.matches ? 1 : clamp01(gift.age / 1.25);
-        const drift = Math.sin(progress * Math.PI * 3) * (1 - progress);
-        const x = width * (gift.fromX + (gift.toX - gift.fromX) * smoothstepJS(0, 1, progress));
-        const lift = gift.stage === 'card' ? 48 * Math.sin(progress * Math.PI) : 0;
-        const y = height * (gift.fromY + (gift.toY - gift.fromY) * progress * progress) - lift;
-        const dockY = toolsVisible ? dock.getBoundingClientRect().top - 29 : height - 40;
-        const screenX = Math.max(40, Math.min(width - 40, x + drift * 17));
-        const screenY = Math.max(116, Math.min(dockY, y));
-        gift.screenX = screenX;
-        gift.screenY = screenY;
-        const transform = `translate(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px) translate(-50%, -50%) rotate(${(drift * 16).toFixed(1)}deg)`;
-        if (santaPhotoGiftBtn.style.transform !== transform) santaPhotoGiftBtn.style.transform = transform;
+      function positionSantaPhotoGift() {
+        if (!santaPhotoGift?.landed) return;
+        const { x, y } = santaPhotoGift;
+        const position = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+        if (santaPhotoGiftBtn.style.transform !== position) santaPhotoGiftBtn.style.transform = position;
         santaPhotoGiftBtn.hidden = false;
       }
 
       santaPhotoGiftBtn.addEventListener('click', () => {
-        if (!santaPhotoGift || !polaroidPhoto) return;
-        const gift = santaPhotoGift;
-        const { screenX: x, screenY: y } = gift;
-        if (gift.stage === 'gift') {
-          gift.stage = 'card';
-          gift.fromX = x / width;
-          gift.fromY = y / height;
-          gift.toX = (Math.random() < 0.5 ? 0.15 : 0.63) + Math.random() * 0.20;
-          gift.toY = 0.79 + Math.random() * 0.095;
-          gift.age = 0;
-          santaPhotoGiftBtn.dataset.stage = 'card';
-          santaPhotoGiftBtn.setAttribute('aria-label', '查看地上的雪霜照片');
-          santaPhotoGiftBtn.setAttribute('aria-haspopup', 'dialog');
-          santaPhotoAction.textContent = '雪霜照片';
-          spawnGiftOrnamentBurst(x, y);
-          playPhotoOpenSfx();
-          return;
-        }
+        if (!santaPhotoGift?.landed || !polaroidPhoto) return;
+        const { x, y } = santaPhotoGift;
+        removeSantaPhotoGift();
+        spawnGiftOrnamentBurst(x, y);
         openPhotoLightbox(0, { x, y });
         btnLbClose.focus();
       });
@@ -4939,7 +4894,7 @@
         const date = localTicketDate();
         sleighTicket = {
           fromX: clamp01(x / width), fromY: clamp01(y / height),
-          toX: santaPhotoGift ? 1 - santaPhotoGift.toX : (x < width * 0.52 ? 0.73 : 0.27),
+          toX: (santaPhotoGift?.x ?? x) < width * 0.52 ? 0.73 : 0.27,
           age: 0, date
         };
         sleighTicketTime.dateTime = date;
@@ -5257,7 +5212,7 @@
         if (!autoPhotoGiftDropped && p >= 0.57 && p <= 0.79 && vis > 0.65) {
           const photoGiftOrigin = toScreen(-70, 8);
           if (photoGiftOrigin.x > 26 && photoGiftOrigin.x < width - 26) {
-            dropSantaPhotoGift(photoGiftOrigin.x, photoGiftOrigin.y);
+            dropSantaPhotoGift(photoGiftOrigin.x, photoGiftOrigin.y, scale, dir);
           }
         }
         const runnerTail = toScreen(-122, 23 + sleighBobCur);
@@ -5503,36 +5458,11 @@
           });
         }
 
-        // Sprinkle 10 glowing falling particle gifts cascading down from Santa's sleigh
-        const giftPalettes = [
-          { box: [255, 114, 168], ribbon: [255, 232, 148], glow: 1 }, // rose-pink & gold
-          { box: [255, 198, 92],  ribbon: [255, 108, 140], glow: 0 }, // champagne-gold & ruby
-          { box: [108, 224, 178], ribbon: [255, 232, 148], glow: 0 }, // emerald-mint & gold
-          { box: [126, 206, 255], ribbon: [255, 250, 255], glow: 2 }  // icy-blue & starlight white
-        ];
-        const count = dropSantaPhotoGift(ox, oy) ? 9 : 10;
+        const count = dropSantaPhotoGift(ox, oy, sc, dir) ? 9 : 10;
         for (let i = 0; i < count; i++) {
-          if (santaDroppedGifts.length >= 38) santaDroppedGifts.shift();
-          const spreadT = count > 1 ? (i / (count - 1) - 0.5) : 0;
-          const gPal = giftPalettes[(i + Math.floor(Math.random() * 2)) % giftPalettes.length];
-          santaDroppedGifts.push({
-            x: ox + spreadT * 46 * sc + (Math.random() - 0.5) * 14,
-            y: oy + (Math.random() - 0.5) * 12,
-            vx: spreadT * (145 + Math.random() * 65) + dir * (16 + Math.random() * 24),
-            vy: -42 - Math.random() * 78,
-            rot: (Math.random() - 0.5) * 0.8,
-            vrot: (Math.random() - 0.5) * 2.1,
-            swayAmp: 18 + Math.random() * 22,
-            swayFreq: 2.0 + Math.random() * 1.8,
-            swayPh: Math.random() * Math.PI * 2,
-            sz: (11.5 + Math.random() * 5.0) * Math.max(0.75, sc),
-            kind: i % 4 === 3 ? 'star' : 'box',
-            pal: gPal,
-            floorY: height * (0.81 + Math.random() * 0.11),
-            life: 0,
-            maxLife: 7.5 + Math.random() * 2.2,
-            sparkAcc: 0
-          });
+          const spread = i / (count - 1) - 0.5;
+          const pal = SANTA_GIFT_PALETTES[(i + Math.floor(Math.random() * 2)) % SANTA_GIFT_PALETTES.length];
+          queueSantaGift(makeSantaGift(ox, oy, sc, dir, spread, pal, i % 4 === 3 ? 'star' : 'box'));
         }
       }
 
@@ -5541,35 +5471,45 @@
         ctx.save();
         for (let i = santaDroppedGifts.length - 1; i >= 0; i--) {
           const g = santaDroppedGifts[i];
-          g.life += dt;
-          // Smooth arc out of sleigh, then gentle floating parachute-like descent
-          g.vy = Math.min(118, g.vy + 145 * dt);
-          g.vx *= Math.pow(0.42, dt);
-          const swayV = Math.cos(elapsed * g.swayFreq + g.swayPh) * g.swayAmp;
-          g.x += (g.vx + swayV) * dt;
-          g.y += g.vy * dt;
-          g.rot += g.vrot * dt;
+          const carriesPhoto = g === santaPhotoGift;
+          if (!g.landed) {
+            g.life += dt;
+            // Every gift uses the same flight and the same particle drawing.
+            g.vy = Math.min(118, g.vy + 145 * dt);
+            g.vx *= Math.pow(0.42, dt);
+            const swayV = Math.cos(elapsed * g.swayFreq + g.swayPh) * g.swayAmp;
+            g.x += (g.vx + swayV) * dt;
+            g.y += g.vy * dt;
+            g.rot += g.vrot * dt;
 
-          // Trailing delicate stardust sparkles as the gift floats downward
-          g.sparkAcc += dt;
-          if (g.sparkAcc > 0.11 && santaTrailSparks.length < 150) {
-            g.sparkAcc = 0;
-            santaTrailSparks.push({
-              x: g.x + (Math.random() - 0.5) * g.sz * 0.5,
-              y: g.y - g.sz * 0.45,
-              vx: (Math.random() - 0.5) * 14,
-              vy: -6 - Math.random() * 12,
-              life: 0,
-              maxLife: 0.65 + Math.random() * 0.45,
-              sz: 2.1 + Math.random() * 1.8,
-              al: 0.72,
-              col: g.pal.glow,
-              cross: Math.random() < 0.22
-            });
+            g.sparkAcc += dt;
+            if (g.sparkAcc > 0.11 && santaTrailSparks.length < 150) {
+              g.sparkAcc = 0;
+              santaTrailSparks.push({
+                x: g.x + (Math.random() - 0.5) * g.sz * 0.5,
+                y: g.y - g.sz * 0.45,
+                vx: (Math.random() - 0.5) * 14,
+                vy: -6 - Math.random() * 12,
+                life: 0,
+                maxLife: 0.65 + Math.random() * 0.45,
+                sz: 2.1 + Math.random() * 1.8,
+                al: 0.72,
+                col: g.pal.glow,
+                cross: Math.random() < 0.22
+              });
+            }
           }
 
-          // Pop into a cheerful mini sparkle burst when reaching the galaxy floor
-          if (g.y >= g.floorY || g.life >= g.maxLife) {
+          if (carriesPhoto) {
+            g.x = Math.max(25, Math.min(width - 25, g.x));
+            const floor = Math.min(g.floorY, height - 31);
+            if (!g.landed && (g.y >= floor || g.life >= g.maxLife)) {
+              g.y = floor;
+              g.rot = Math.atan2(Math.sin(g.rot), Math.cos(g.rot)) * 0.14;
+              g.landed = true;
+            }
+            if (g.landed) g.y = floor;
+          } else if (g.y >= g.floorY || g.life >= g.maxLife) {
             const cHex = `rgb(${g.pal.box[0]}, ${g.pal.box[1]}, ${g.pal.box[2]})`;
             const rHex = `rgb(${g.pal.ribbon[0]}, ${g.pal.ribbon[1]}, ${g.pal.ribbon[2]})`;
             for (let k = 0; k < 10; k++) {
@@ -5591,7 +5531,7 @@
           }
 
           const fadeIn = smoothstepJS(0, 0.14, g.life);
-          const nearFloor = smoothstepJS(g.floorY + 12, g.floorY - 40, g.y);
+          const nearFloor = carriesPhoto ? 1 : smoothstepJS(g.floorY + 12, g.floorY - 40, g.y);
           const alpha = fadeIn * nearFloor;
           if (alpha <= 0.02) continue;
 
@@ -7381,7 +7321,7 @@
         photoLightbox.classList.add('hidden');
         resetFrost(false);
         lightboxIdx = -1;
-        if (frostGift && !santaPhotoGiftBtn.hidden) santaPhotoGiftBtn.focus();
+        if (frostGift) btnShare.focus();
         frostGift = false;
       }
 
@@ -8801,7 +8741,7 @@
         drawSnow(fxCtx, dt, elapsed);
         drawSantaDroppedGifts(fxCtx, dt, elapsed, palette);
         updateSleighTicket(dt);
-        updateSantaPhotoGift(dt);
+        positionSantaPhotoGift();
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
         drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
 
