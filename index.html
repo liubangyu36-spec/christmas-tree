@@ -59,6 +59,56 @@
       pointer-events: none;
     }
 
+    #snow-seat-action {
+      position: absolute;
+      z-index: 15;
+      min-height: 44px;
+      padding-inline: 14px;
+      transform: translate(-50%, -50%);
+      background: rgba(21, 12, 25, 0.93);
+      border-color: rgba(255, 222, 165, 0.46);
+      color: #ffe8bc;
+      white-space: nowrap;
+    }
+    #snow-seat-action[data-empty-seat]::before {
+      content: "";
+      position: absolute;
+      inset: -23px -6px 0;
+    }
+    #snow-seat-action[hidden], #snow-seat-dialog[hidden] { display: none; }
+    #snow-seat-dialog {
+      position: fixed;
+      inset: 0;
+      z-index: 51;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background: rgba(5, 2, 10, 0.72);
+    }
+    #snow-seat-dialog .share-header { margin-bottom: 10px; }
+    #snow-seat-dialog label { display: block; margin-bottom: 8px; font-size: 13px; }
+    #snow-seat-name {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 214, 236, 0.35);
+      border-radius: 12px;
+      background: #110b16;
+      color: #fff5fb;
+      font: inherit;
+      font-size: 16px;
+    }
+    .snow-seat-submit { width: 100%; min-height: 44px; margin-top: 14px; }
+    .snow-people-status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     /* Floating Dark Glass Dock */
     #dock {
       position: fixed;
@@ -916,6 +966,8 @@
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
+    <button id="snow-seat-action" type="button" class="pill-btn" aria-haspopup="dialog" hidden>一起看雪</button>
+    <span id="snow-people-status" class="snow-people-status" role="status"></span>
     <div id="firework-photo-status" hidden>
       <p id="firework-photo-message" role="status"></p>
       <button id="firework-photo-retry" type="button" class="pill-btn" hidden>重试加载照片</button>
@@ -1095,6 +1147,18 @@
     </div>
   </div>
 
+  <div id="snow-seat-dialog" role="dialog" aria-modal="true" aria-labelledby="snow-seat-title" hidden>
+    <form id="snow-seat-form" class="share-dialog">
+      <div class="share-header">
+        <h2 id="snow-seat-title" class="share-title">来坐这儿</h2>
+        <button id="snow-seat-close" type="button" class="share-close" aria-label="关闭">&times;</button>
+      </div>
+      <label for="snow-seat-name">昵称（最多 6 字）</label>
+      <input id="snow-seat-name" name="nickname" maxlength="6" required autocomplete="off" />
+      <button type="submit" name="seat-submit" class="pill-btn primary snow-seat-submit">坐下来</button>
+    </form>
+  </div>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1221,6 +1285,11 @@
       let greetingNamePos = 'tr'; // 'tr' = 祝福语右上角, 'tl' = 祝福语左上角
       const params = new URLSearchParams(window.location.search);
       let toolsVisible = params.get('edit') === '1';
+      let snowNames = readSnowNames(params.get('sit'));
+      let joinedSnowHere = false;
+      let snowScootAt = null;
+      let snowDialogAt = null;
+      let snowArrival = null;
 
       const THEME_CODE_TO_KEY = { '': 'pinkgold', p: 'pinkgold', e: 'emeraldgold', i: 'icegalaxy' };
       const THEME_KEY_TO_CODE = { pinkgold: '', emeraldgold: 'e', icegalaxy: 'i' };
@@ -1236,6 +1305,19 @@
         const out = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
+      }
+      function normalizeSnowName(value) {
+        return value.trim().replace(/\s+/g, ' ').slice(0, 6).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+      }
+      function readSnowNames(packed) {
+        if (!packed || !/^[A-Za-z0-9_-]{1,75}$/.test(packed)) return [];
+        try {
+          const names = new TextDecoder('utf-8', { fatal: true })
+            .decode(base64UrlToBytes(packed)).split('\n').map(normalizeSnowName);
+          return names.length <= 3 && names.every(Boolean) ? names : [];
+        } catch (_) {
+          return [];
+        }
       }
       // 方案② 云端存照片分享接口：优先走自定义子域名，读取失败时回退原 Worker 入口
       const CLOUD_SHARE_API = 'https://photos.xinghexmas.top';
@@ -1308,6 +1390,7 @@
           if (np === 'tl' || np === 'tr') greetingNamePos = np;
         }
       } catch (_) {}
+      if (snowNames.length === 3) showSnow = true;
       updatePageTitle();
 
       let greetingOpen = false;
@@ -1322,7 +1405,8 @@
       let hasClickedStar = false;
       let hintOpacity = 1;
 
-      let rotY = 0.56;
+      const SNOW_VIEW_ANGLE = 1.60;
+      let rotY = snowNames.length ? SNOW_VIEW_ANGLE : 0.56;
       let rotX = 0.20;
       let targetRotX = 0.20;
       let velY = 0;
@@ -5189,6 +5273,119 @@
       const COUPLE_ANCHOR_ANG = 1.84;
       const COUPLE_SIN = Math.sin(COUPLE_ANCHOR_ANG);
       const COUPLE_COS = Math.cos(COUPLE_ANCHOR_ANG);
+      const snowSeatAction = document.getElementById('snow-seat-action');
+      const snowSeatDialog = document.getElementById('snow-seat-dialog');
+      const snowSeatForm = document.getElementById('snow-seat-form');
+      const snowSeatClose = document.getElementById('snow-seat-close');
+      const snowSeatSubmit = snowSeatForm.elements.namedItem('seat-submit');
+      const snowSeatName = document.getElementById('snow-seat-name');
+      const snowPeopleStatus = document.getElementById('snow-people-status');
+      const reduceSnowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const SNOW_PERSON_PIVOTS = [0, -0.155, 0.075, -0.155];
+      const SNOW_PAT_TIMES = [0.66, 0.89];
+
+      function updateSnowPeople() {
+        snowPeopleStatus.textContent = snowNames.length ? `树下看雪：${snowNames.join('、')}` : '';
+      }
+      updateSnowPeople();
+
+      function showSnowSeatDialog() {
+        snowDialogAt = null;
+        snowSeatDialog.hidden = false;
+        snowSeatName.value = '';
+        snowSeatName.setCustomValidity('');
+        snowSeatName.focus();
+      }
+      function closeSnowSeatDialog() {
+        snowSeatDialog.hidden = true;
+        snowScootAt = null;
+        snowSeatAction.hidden = false;
+        snowSeatAction.focus();
+      }
+
+      snowSeatAction.addEventListener('click', () => {
+        unlockAudio();
+        if (joinedSnowHere || snowNames.length === 3) {
+          openShareModal();
+          return;
+        }
+        if (snowNames.length === 2) {
+          rotY = SNOW_VIEW_ANGLE;
+          velY = 0;
+          targetPanX = targetPanY = 0;
+          snowScootAt = elapsed;
+          if (!reduceSnowMotion.matches) {
+            snowDialogAt = elapsed + 1.18;
+            snowSeatAction.hidden = true;
+            return;
+          }
+        }
+        showSnowSeatDialog();
+      });
+      snowSeatClose.addEventListener('click', closeSnowSeatDialog);
+      snowSeatName.addEventListener('input', () => snowSeatName.setCustomValidity(''));
+      snowSeatDialog.addEventListener('click', (event) => {
+        if (event.target === snowSeatDialog) closeSnowSeatDialog();
+      });
+      snowSeatDialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeSnowSeatDialog();
+        if (event.key !== 'Tab') return;
+        const end = event.shiftKey ? snowSeatClose : snowSeatSubmit;
+        if (document.activeElement === end) {
+          event.preventDefault();
+          (event.shiftKey ? snowSeatSubmit : snowSeatClose).focus();
+        }
+      });
+      snowSeatForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (snowNames.length >= 3) return;
+        const name = normalizeSnowName(snowSeatName.value);
+        if (!name) {
+          snowSeatName.setCustomValidity('请填一个昵称');
+          snowSeatName.reportValidity();
+          return;
+        }
+        snowNames = [...snowNames, name];
+        joinedSnowHere = true;
+        snowArrival = { person: snowNames.length, at: elapsed };
+        rotY = SNOW_VIEW_ANGLE;
+        velY = 0;
+        targetPanX = targetPanY = 0;
+        if (snowNames.length === 3) {
+          showSnow = true;
+          if (!reduceSnowMotion.matches) targetCamDist = Math.max(targetCamDist, DEFAULT_CAM_DIST * 1.06);
+          updateControlsUI();
+        }
+        updateSnowPeople();
+        updateSnowSeatActionText();
+        closeSnowSeatDialog();
+      });
+
+      function updateSnowSeatActionText() {
+        const label = snowNames.length === 3 ? '分享这场雪'
+          : joinedSnowHere ? '邀请一起看雪' : snowNames.length ? '来坐这儿' : '一起看雪';
+        snowSeatAction.textContent = label;
+        const canShare = joinedSnowHere || snowNames.length === 3;
+        snowSeatAction.toggleAttribute('data-empty-seat', !canShare && snowNames.length > 0);
+        snowSeatAction.setAttribute('aria-controls', canShare ? 'share-modal' : 'snow-seat-dialog');
+      }
+      updateSnowSeatActionText();
+
+      function positionSnowSeatAction(anchor) {
+        if (!anchor || snowDialogAt !== null || !snowSeatDialog.hidden) {
+          snowSeatAction.hidden = true;
+          return;
+        }
+        const dockTop = toolsVisible ? dock.getBoundingClientRect().top : height;
+        const x = snowNames.length ? Math.max(78, Math.min(width - 78, anchor.x)) : width * 0.5;
+        const y = snowNames.length ? anchor.y + 28 : height * 0.83;
+        const left = `${Math.round(x)}px`;
+        const top = `${Math.round(Math.max(108, Math.min(dockTop - 26, y)))}px`;
+        if (snowSeatAction.style.left !== left) snowSeatAction.style.left = left;
+        if (snowSeatAction.style.top !== top) snowSeatAction.style.top = top;
+        snowSeatAction.hidden = false;
+      }
+
       let coupleHitRect = null;
       let coupleHovered = false;
       let coupleGlowPulse = 0;
@@ -5245,10 +5442,12 @@
 
         // Luminous 3D stardust rim & accent particles distributed across both figures
         const dots = [];
+        let person = 0;
+        let pattingArm = false;
         const addDot = (x, y, z, col, sz, al, sway = 0, scatterScale = 1) => {
           const ang = rnd() * Math.PI * 2;
           dots.push({
-            x, y, z, col, sz, al, sway,
+            x, y, z, col, sz, al, sway, p: person, pattingArm,
             ph: rnd() * Math.PI * 2,
             tw: 1.8 + rnd() * 2.8,
             dx: Math.cos(ang) * (0.45 + rnd() * 1.1) * scatterScale,
@@ -5275,6 +5474,9 @@
 
         for (let i = 0; i < parts.length; i++) {
           const pt = parts[i];
+          person = pt.p;
+          pattingArm = pt.p === 2 && pt.kind === 'cap' && pt.b[0] > 0.25;
+          if (pattingArm) pt.pattingArm = true;
           if (pt.kind === 'cap') {
             const col = pt.role === 'scarf' ? 1 : (pt.role === 'point' ? 2 : 0);
             const cnt = pt.role === 'coat' ? 26 : (pt.role === 'scarf' ? 22 : (pt.role === 'boot' ? 7 : 12));
@@ -5320,6 +5522,7 @@
 
         // Warm starlight glints at their clasped hands & fingertip pointing at the stars
         addDot(-0.005, 0.16, 0.475, 3, 1.55, 0.96);
+        pattingArm = true;
         addDot(0.36, 0.55, 0.49, 3, 1.60, 0.98);
 
         // Gentle rising wish-motes drifting softly upward above the couple toward the starry sky
@@ -5337,7 +5540,11 @@
           });
         }
 
-        return { parts, dots, wishMotes };
+        return {
+          parts, dots, wishMotes,
+          snowParts: parts.concat(parts.filter((part) => part.p === 1).map((part) => ({ ...part, p: 3 }))),
+          snowDots: dots.concat(dots.filter((dot) => dot.p === 1).map((dot) => ({ ...dot, p: 3 })))
+        };
       })();
 
       function isPointOnCouple(x, y) {
@@ -5366,18 +5573,38 @@
         const revealA = introActive ? clamp01((0.26 - curRevealH) / 0.28) : 1.0;
         const morphFade = clamp01(1 - morphProgress * 1.55);
         const vis = revealA * morphFade;
-        if (vis <= 0.02) return;
+        if (vis <= 0.02) {
+          positionSnowSeatAction(null);
+          return;
+        }
 
         const centerW = coupleLocalToWorld(0.0, 0.26, 0.42);
         const centerProj = projectWorld(centerW.wx, centerW.wy, centerW.wz);
-        if (!centerProj) return;
+        if (!centerProj) {
+          positionSnowSeatAction(null);
+          return;
+        }
 
         // Smooth depth dimming when rotated behind the glowing tree trunk
         const isFront = centerProj.rz >= -0.18;
         const depthAlpha = isFront ? 1.0 : Math.max(0.36, 0.36 + ((centerProj.rz + 0.95) / 0.77) * 0.64);
         const totalAlpha = Math.min(1, vis * depthAlpha);
-        if (totalAlpha <= 0.04) return;
+        if (totalAlpha <= 0.04) {
+          positionSnowSeatAction(null);
+          return;
+        }
 
+        const seated = snowNames.length;
+        const scootAge = snowScootAt === null ? -1 : elapsed - snowScootAt;
+        const scoot = seated === 3 || (scootAge >= 0 && reduceSnowMotion.matches)
+          ? 1 : smoothstepJS(0, 0.46, scootAge);
+        const reach = reduceSnowMotion.matches ? 0
+          : smoothstepJS(0.40, 0.60, scootAge) * (1 - smoothstepJS(0.99, 1.16, scootAge));
+        const pat = SNOW_PAT_TIMES.reduce((strength, beat) =>
+          Math.max(strength, 1 - Math.abs(scootAge - beat) / 0.10), 0);
+        const arrival = !snowArrival || reduceSnowMotion.matches ? 1
+          : smoothstepJS(0, 0.80, elapsed - snowArrival.at);
+        const seatX = [0, -0.18 - 0.15 * scoot, 0.16 - 0.17 * scoot, 0.33];
         const aspect = width / Math.max(1, height);
         const fovScale = getFovScale(aspect);
         const sprites = getOrnamentSprites(activeThemeKey);
@@ -5395,7 +5622,14 @@
           : (activeThemeKey === 'icegalaxy' ? 'rgba(130, 214, 255,' : 'rgba(255, 134, 198,');
 
         function projLocal(lx, ly, lz, pIdx) {
-          const b = pIdx === 1 ? breath1 : (pIdx === 2 ? breath2 : 0);
+          const b = pIdx === 2 ? breath2 : (pIdx ? breath1 : 0);
+          if (seated && pIdx) {
+            const entering = snowArrival?.person === pIdx ? 1 - arrival : 0;
+            const localX = lx - SNOW_PERSON_PIVOTS[pIdx];
+            lx = seatX[pIdx] + (pIdx === 3 ? -localX : localX) + entering * 0.44;
+            ly = ly * (pIdx === 3 ? 0.90 : 1) + entering * 0.12;
+            lz += entering * 0.15;
+          }
           const w = coupleLocalToWorld(lx, ly + b, lz);
           const pr = projectWorld(w.wx, w.wy, w.wz);
           if (!pr) return null;
@@ -5430,11 +5664,24 @@
           if (y + pad > maxY) maxY = y + pad;
         };
 
-        for (let i = 0; i < COUPLE_MODEL.parts.length; i++) {
-          const pt = COUPLE_MODEL.parts[i];
+        function patArmPoint(point, x, y, z) {
+          if (!reach) return point;
+          return [point[0] + (x - point[0]) * reach, point[1] + (y - point[1]) * reach,
+            point[2] + (z - point[2]) * reach];
+        }
+
+        const parts = seated ? COUPLE_MODEL.snowParts : COUPLE_MODEL.parts;
+        for (const pt of parts) {
+          if (seated && pt.p > seated) continue;
           if (pt.kind === 'cap') {
-            const pa = projLocal(pt.a[0], pt.a[1], pt.a[2], pt.p);
-            const pb = projLocal(pt.b[0], pt.b[1], pt.b[2], pt.p);
+            const [ax, ay, az] = pt.pattingArm && pt.role === 'point'
+              ? patArmPoint(pt.a, 0.29, 0.19, 0.51) : pt.a;
+            const [bx, by, bz] = pt.pattingArm
+              ? (pt.role === 'point' ? patArmPoint(pt.b, 0.49, 0.08 - pat * 0.05, 0.62)
+                : patArmPoint(pt.b, 0.29, 0.19, 0.51))
+              : pt.b;
+            const pa = projLocal(ax, ay, az, pt.p);
+            const pb = projLocal(bx, by, bz, pt.p);
             if (!pa || !pb) continue;
             const ra = Math.max(1.8, pt.r0 * pa.pxPerUnit);
             const rb = Math.max(1.6, pt.r1 * pb.pxPerUnit);
@@ -5520,7 +5767,7 @@
           const item = drawList[i];
           if (item.kind === 'cap' && item.role === 'scarf') {
             const { pa, pb, ra, rb } = item;
-            ctx.strokeStyle = `${scarfColor}${(0.88 * totalAlpha).toFixed(3)})`;
+            ctx.strokeStyle = `${item.p === 3 ? rimColor : scarfColor}${(0.88 * totalAlpha).toFixed(3)})`;
             ctx.lineWidth = (ra + rb) * 0.95;
             ctx.beginPath();
             ctx.moveTo(pa.x, pa.y);
@@ -5528,7 +5775,7 @@
             ctx.stroke();
           } else if (item.kind === 'scarfTail') {
             const { p0, p1, p2, r0 } = item;
-            ctx.strokeStyle = `${scarfColor}${(0.82 * totalAlpha).toFixed(3)})`;
+            ctx.strokeStyle = `${item.p === 3 ? rimColor : scarfColor}${(0.82 * totalAlpha).toFixed(3)})`;
             ctx.lineWidth = Math.max(2.0, r0 * 1.48);
             ctx.beginPath();
             ctx.moveTo(p0.x, p0.y);
@@ -5556,20 +5803,26 @@
         ctx.globalCompositeOperation = 'lighter';
         const scatter = morphProgress * 1.25;
         const brightMul = Math.max(0.78, Math.min(1.28, curBrightFactor));
-        for (let i = 0; i < COUPLE_MODEL.dots.length; i++) {
-          const d = COUPLE_MODEL.dots[i];
+        const dots = seated ? COUPLE_MODEL.snowDots : COUPLE_MODEL.dots;
+        for (const d of dots) {
+          if (seated && (d.p > seated || (d.p === 2 && d.pattingArm && reach > 0.16))) continue;
           const lx = d.x + (d.sway ? windWave * d.sway : 0) + d.dx * scatter;
           const ly = d.y + (d.x < 0 ? breath1 : breath2) + d.dy * scatter;
           const lz = d.z + (d.sway ? Math.abs(windWave) * Math.abs(d.sway) * 0.55 : 0) + d.dz * scatter;
-          const w = coupleLocalToWorld(lx, ly, lz);
-          const pr = projectWorld(w.wx, w.wy, w.wz);
+          let pr;
+          if (seated) pr = projLocal(lx, ly - (d.x < 0 ? breath1 : breath2), lz, d.p);
+          else {
+            const w = coupleLocalToWorld(lx, ly, lz);
+            pr = projectWorld(w.wx, w.wy, w.wz);
+          }
           if (!pr) continue;
           const tw = 0.66 + 0.34 * Math.sin(elapsed * d.tw + d.ph);
           const alpha = Math.min(1, totalAlpha * d.al * tw * brightMul * (1 + hoverBoost * 0.45));
           if (alpha <= 0.04) continue;
           const sz = Math.max(2.0, d.sz * 3.0 * pr.scale * (d.col === 3 ? (0.85 + 0.32 * tw) : 1.0));
           ctx.globalAlpha = alpha;
-          ctx.drawImage(sprites[d.col], pr.x - sz * 0.5, pr.y - sz * 0.5, sz, sz);
+          const color = d.p === 3 && d.col === 1 ? 2 : d.col;
+          ctx.drawImage(sprites[color], pr.x - sz * 0.5, pr.y - sz * 0.5, sz, sz);
         }
 
         // Tiny drifting golden wish-motes rising gently from above the couple toward the stars
@@ -5636,10 +5889,66 @@
             rx: Math.max(24, (maxX - minX) * 0.5 + 10),
             ry: Math.max(22, (maxY - minY) * 0.5 + 10)
           };
-          if (coupleHovered && !hoveredPhotoId && !starHovered) {
+          if (!seated && coupleHovered && !hoveredPhotoId && !starHovered) {
             drawGiftPillLabel(ctx, '靠在树下看星星 · 点我许愿', cx, minY - 6);
           }
         }
+
+        const emptySeat = seated > 0 && seated < 3 && !joinedSnowHere;
+        const emptyX = seated === 1 ? 0.20 : 0.42;
+        const place = projLocal(emptySeat ? emptyX : 0.0, 0.03, 0.76, 0);
+        positionSnowSeatAction(!introActive && !scattered && morphProgress < 0.25 ? place : null);
+        if (!seated) return;
+
+        ctx.save();
+        ctx.globalAlpha = totalAlpha;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(15, 8, 20, 0.94)';
+        ctx.fillStyle = '#fff0ca';
+        const labelBounds = [];
+        for (const part of parts) {
+          if (part.kind !== 'head' || part.p > seated) continue;
+          const label = projLocal(part.c[0], part.c[1] + part.r + 0.055, part.c[2], part.p);
+          if (!label) continue;
+          const name = snowNames[part.p - 1];
+          const labelWidth = Math.min(80, ctx.measureText(name).width);
+          const x = Math.max(labelWidth * 0.5, Math.min(width - labelWidth * 0.5, label.x));
+          let y = label.y;
+          for (const other of labelBounds) {
+            if (Math.abs(x - other.x) < (labelWidth + other.width) * 0.5 + 5 && Math.abs(y - other.y) < 16) {
+              y = other.y - 17;
+            }
+          }
+          labelBounds.push({ x, y, width: labelWidth });
+          ctx.strokeText(name, x, y, 80);
+          ctx.fillText(name, x, y, 80);
+        }
+
+        if (emptySeat && place) {
+          const radius = Math.max(10, Math.min(24, place.pxPerUnit * 0.15));
+          ctx.strokeStyle = `rgba(255, 225, 168, ${0.42 + pat * 0.47})`;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.ellipse(place.x, place.y, radius, radius * 0.32, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          for (const beat of SNOW_PAT_TIMES) {
+            const age = (scootAge - beat) / 0.25;
+            if (age < 0 || age >= 1 || reduceSnowMotion.matches) continue;
+            ctx.globalAlpha = totalAlpha * (1 - age);
+            for (let i = 0; i < 7; i++) {
+              const dx = (i - 3) * 4.4 * age;
+              const dy = (7 + (i % 3) * 4) * Math.sin(age * Math.PI * 0.8);
+              ctx.fillRect(place.x + dx, place.y - dy, 2, 2);
+            }
+          }
+        }
+        ctx.restore();
       }
 
       // ---------- Resize & Full-Scene Drag/Pinch/Wheel Zoom + Pan Controls ----------
@@ -6513,6 +6822,11 @@
       function resetToMakeMyOwnTree() {
         unlockAudio();
         leaveSharedPhotoMode();
+        snowNames = [];
+        joinedSnowHere = false;
+        snowScootAt = snowDialogAt = snowArrival = null;
+        updateSnowPeople();
+        updateSnowSeatActionText();
         greetingText = 'Merry Christmas';
         greetingFrom = '';
         greetingNamePos = 'tr';
@@ -6627,7 +6941,7 @@
       function syncBrowserShareUrl() {
         try {
           if (!/^https?:$/i.test(window.location.protocol) || !window.history?.replaceState) return;
-          if (sharedPhotoState !== 'local') return;
+          if (sharedPhotoState !== 'local' || snowNames.length) return;
           // Never write a sealed ?id= card back into the editor's own address bar:
           // that way refreshing or reopening always lets you start a fresh edit,
           // while each saved QR code / copied link stays bound to its own ?id=.
@@ -6749,6 +7063,7 @@
       const PUBLIC_QR_IMAGE = PUBLIC_TREE_URL + 'wechat-qr.png';
       let posterImageUrl = '';
       let shareLink = '';
+      let shareBackToSnow = false;
 
       function setSharePoster(url) {
         posterImageUrl = url;
@@ -6758,6 +7073,13 @@
         qrSaveNote.hidden = true;
       }
 
+      function addSnowToShareUrl(url) {
+        if (!snowNames.length) return url;
+        const next = new URL(url);
+        next.searchParams.set('sit', bytesToBase64Url(new TextEncoder().encode(snowNames.join('\n'))));
+        return next.href;
+      }
+
       function buildShareUrl(cloudCardId) {
         const isPublicHttp = /^https?:$/i.test(window.location.protocol) && !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname);
         const base = isPublicHttp
@@ -6765,14 +7087,14 @@
           : PUBLIC_TREE_URL;
         const cardId = (cloudCardId !== undefined) ? cloudCardId : activeCloudCardId;
         if (cardId) {
-          return base + '?id=' + encodeURIComponent(cardId);
+          return addSnowToShareUrl(base + '?id=' + encodeURIComponent(cardId));
         }
         const msg = greetingText.trim() || 'Merry Christmas';
         if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold' && showSnow && greetingNamePos === 'tr') {
-          return base === PUBLIC_TREE_URL ? PUBLIC_QR_LINK : base + '?clean=1';
+          return addSnowToShareUrl(base === PUBLIC_TREE_URL ? PUBLIC_QR_LINK : base + '?clean=1');
         }
         const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true, showSnow, greetingNamePos);
-        return packed ? base + '?s=' + packed : base + '?clean=1';
+        return addSnowToShareUrl(packed ? base + '?s=' + packed : base + '?clean=1');
       }
 
       function renderSharePoster(url) {
@@ -7197,6 +7519,8 @@
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
         clone.querySelector('#open-gift').hidden = true;
+        clone.querySelector('#snow-seat-action').hidden = true;
+        clone.querySelector('#snow-seat-dialog').hidden = true;
         clone.querySelector('#firework-photo-status').hidden = true;
         clone.querySelector('#firework-photo-retry').hidden = true;
         clone.querySelector('#firework-photo-message').textContent = '';
@@ -7320,7 +7644,7 @@
               if (typeof card.from === 'string') greetingFrom = card.from.trim().slice(0, 16);
               if (card.namePos === 'tl' || card.namePos === 'tr') greetingNamePos = card.namePos;
               if (card.theme && PALETTES[card.theme]) activeThemeKey = card.theme;
-              if (typeof card.snow === 'boolean') showSnow = card.snow;
+              if (typeof card.snow === 'boolean' && snowNames.length < 3) showSnow = card.snow;
               treePhotos = readyPhotos;
               showPhotos = true;
               greetingInput.value = greetingText;
@@ -7440,6 +7764,7 @@
       }
 
       function openShareModal() {
+        shareBackToSnow = document.activeElement === snowSeatAction;
         if (sharedPhotoState === 'loading' || sharedPhotoState === 'error') {
           shareLink = buildShareUrl(initialCloudCardId);
           renderSharePoster(shareLink);
@@ -7484,7 +7809,9 @@
         if (publicDefault) setSharePoster(PUBLIC_QR_IMAGE);
         else renderSharePoster(shareLink);
         updateShareModalButtons(false, false);
-        setShareCloudNote('祝福语、草书名字与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
+        setShareCloudNote(snowNames.length
+          ? (snowNames.length < 3 ? '把链接发给下一位，邀请对方坐到树下。' : '把这场雪分享给朋友。')
+          : '祝福语、草书名字与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
         syncBrowserShareUrl();
         shareModal.classList.remove('hidden');
         btnCopyLink.focus();
@@ -7492,7 +7819,8 @@
 
       function closeShareModal() {
         shareModal.classList.add('hidden');
-        btnShare.focus();
+        (shareBackToSnow && !snowSeatAction.hidden ? snowSeatAction : btnShare).focus();
+        shareBackToSnow = false;
       }
 
       btnShare.addEventListener('click', openShareModal);
@@ -7641,6 +7969,7 @@
         const wasIntro = introActive;
         const giftPose = updateIntro(dt, palette);
         if (wasIntro && !introActive) updateControlsUI();
+        if (snowDialogAt !== null && elapsed >= snowDialogAt) showSnowSeatDialog();
 
         if (greetingTriggered) {
           if (greetingRevealDelay > 0) {
@@ -7658,7 +7987,7 @@
         }
 
         if (!isDragging) {
-          const autoSpin = (introActive && introElapsed < INTRO_OPEN_TIME) ? 0 : 0.15;
+          const autoSpin = snowNames.length || (introActive && introElapsed < INTRO_OPEN_TIME) ? 0 : 0.15;
           rotY += autoSpin * dt + velY;
           velY *= Math.pow(0.05, dt);
           if (Math.abs(velY) < 0.00005) velY = 0;
