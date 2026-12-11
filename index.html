@@ -516,6 +516,28 @@
       gap: 9px;
       animation: giftPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+    @keyframes santaPolaroidIn {
+      0% {
+        opacity: 0.4;
+        transform: translate3d(var(--santa-photo-x), var(--santa-photo-y), 0) rotate(-13deg) scale(0.12);
+      }
+      70% { opacity: 1; transform: translate3d(0, -8px, 0) rotate(1.4deg) scale(1.015); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); }
+    }
+    .lightbox-card.from-santa {
+      animation: santaPolaroidIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes santaPolaroidBackdrop {
+      from { background-color: rgba(5, 2, 10, 0.18); backdrop-filter: blur(0); }
+      to { background-color: rgba(5, 2, 10, 0.74); backdrop-filter: blur(10px); }
+    }
+    #photo-lightbox.from-santa { animation: santaPolaroidBackdrop 0.42s ease-out both; }
+    .lightbox-card.from-santa .lightbox-img-box { background: transparent; }
+    .lightbox-card.from-santa .lightbox-footer,
+    .lightbox-card.from-santa #lightbox-caption:empty { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #photo-lightbox.from-santa, .lightbox-card.from-santa { animation: none; }
+    }
     #lightbox-badge {
       font-size: 11.5px;
       font-weight: 600;
@@ -558,10 +580,8 @@
       width: 100%;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
-      color: #693d55;
-      font-size: 12px;
     }
     #frost-actions button { min-height: 44px; white-space: nowrap; }
     #lightbox-frost[hidden], #frost-actions[hidden] { display: none; }
@@ -622,6 +642,96 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     }
 
+    #santa-photo-gift {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 16;
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      min-width: 72px;
+      min-height: 46px;
+      padding: 8px 5px 2px;
+      border: none;
+      background: transparent;
+      color: #fff0ca;
+      text-shadow: 0 1px 4px #130919;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #santa-photo-gift[hidden] { display: none; }
+    #santa-photo-gift[data-stage="card"] .santa-photo-box { display: none; }
+    .ground-polaroid {
+      width: 31px;
+      height: 37px;
+      padding: 3px 3px 7px;
+      border-radius: 3px;
+      background: #fff0de;
+      box-shadow: 0 0 13px rgba(255, 210, 234, 0.65);
+      transform: rotate(-9deg);
+    }
+    .ground-polaroid::before {
+      content: '';
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #f5f5fd, #a8b9d3 54%, #e7d4e3);
+    }
+    #santa-photo-gift:not([data-stage="card"]) .ground-polaroid { display: none; }
+    .polaroid-upload-slot {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 12px 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 219, 187, 0.24);
+      border-radius: 13px;
+      background: rgba(255, 217, 189, 0.06);
+    }
+    .polaroid-upload-slot h3 {
+      flex: 1 0 auto;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #polaroid-slot-img {
+      width: 40px;
+      height: 46px;
+      object-fit: cover;
+      border: 3px solid #fff0df;
+      border-bottom-width: 8px;
+      border-radius: 3px;
+    }
+    #polaroid-slot-img[hidden], #btn-polaroid-remove[hidden] { display: none; }
+    .polaroid-upload-slot .pill-btn { min-height: 44px; }
+    .santa-photo-box {
+      position: relative;
+      width: 32px;
+      height: 23px;
+      border: 1px solid #ffd3b0;
+      border-radius: 4px;
+      background:
+        linear-gradient(90deg, transparent 43%, #ffdb9f 44%, #ffdb9f 56%, transparent 57%),
+        linear-gradient(transparent 34%, #ffdb9f 35%, #ffdb9f 46%, transparent 47%),
+        linear-gradient(125deg, #df81b1, #612749);
+      box-shadow: 0 0 16px rgba(255, 151, 205, 0.72), inset 0 0 5px rgba(255, 214, 200, 0.58);
+    }
+    .santa-photo-box::before, .santa-photo-box::after {
+      content: '';
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      width: 10px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.5px solid #ffdda8;
+      box-shadow: 0 0 6px #ffcca3;
+    }
+    .santa-photo-box::before { transform: translateX(-94%) rotate(24deg); }
+    .santa-photo-box::after { transform: translateX(-6%) rotate(-24deg); }
     #sleigh-ticket {
       position: absolute;
       top: 0;
@@ -1096,6 +1206,11 @@
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
+    <button id="santa-photo-gift" type="button" aria-label="拆开圣诞老人的礼物" aria-haspopup="dialog" aria-controls="photo-lightbox" hidden>
+      <span class="santa-photo-box" aria-hidden="true"></span>
+      <span class="ground-polaroid" aria-hidden="true"></span>
+      <span id="santa-photo-action">拆礼物</span>
+    </button>
     <button id="sleigh-ticket" type="button" aria-haspopup="dialog" aria-controls="reply-dialog" hidden>
       雪夜车票<time></time>
     </button>
@@ -1224,7 +1339,7 @@
   <div id="photo-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
     <div class="photo-dialog">
       <div class="share-header">
-        <h2 id="photo-modal-title" class="share-title">树上粒子礼物 · 点击树上铃铛 / 拐杖 / 袜子拆开看照片</h2>
+        <h2 id="photo-modal-title" class="share-title">照片</h2>
         <button id="btn-photo-close" type="button" class="share-close" aria-label="关闭">&times;</button>
       </div>
       <div class="photo-toolbar">
@@ -1235,6 +1350,13 @@
         </div>
         <span id="photo-count-hint" class="photo-hint">最多可挂 12 个粒子礼物</span>
       </div>
+      <section class="polaroid-upload-slot" aria-labelledby="polaroid-slot-title">
+        <h3 id="polaroid-slot-title">拍立得照片</h3>
+        <img id="polaroid-slot-img" alt="当前拍立得照片" hidden />
+        <input id="polaroid-file-input" type="file" accept="image/*" aria-label="选择拍立得照片" hidden />
+        <button id="btn-polaroid-add" type="button" class="pill-btn">上传拍立得</button>
+        <button id="btn-polaroid-remove" type="button" class="pill-btn" hidden>移除拍立得</button>
+      </section>
       <div id="photo-grid" class="photo-grid"></div>
     </div>
   </div>
@@ -1251,7 +1373,6 @@
         </div>
       </div>
       <div id="frost-actions" hidden>
-        <span id="frost-hint" role="status">擦开一角，剩下的霜会慢慢融掉</span>
         <button id="btn-frost-reveal" type="button" class="lb-nav-btn">直接查看</button>
       </div>
       <div id="lightbox-caption"></div>
@@ -1451,6 +1572,7 @@
       let greetingNamePos = 'tr'; // 'tr' = 祝福语右上角, 'tl' = 祝福语左上角
       const params = new URLSearchParams(window.location.search);
       let toolsVisible = params.get('edit') === '1';
+      const linkedPolaroidId = (params.get('p') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
       let snowNames = readSnowNames(params.get('sit'));
       let joinedSnowHere = false;
       let snowScootAt = null;
@@ -2549,6 +2671,7 @@
         sleighTicket = null;
         sleighTicketBtn.hidden = true;
         lastTicketPass = -1;
+        if (santaPhotoGift?.stage !== 'card') clearSantaPhotoGift();
         hasClickedStar = false;
         hintOpacity = 1;
         giftSparks.length = 0;
@@ -3507,7 +3630,19 @@
           { sx: 0.85, tx: 0.86, ty: 0.44, delay: 1.10 }
         ];
         const photoTotal = treePhotos.length;
-        const photosPerSalvo = Math.min(plan.length, photoTotal);
+        const taken = new Set(fwPhotos.map((photo) => photo.id));
+        for (const rocket of fwRockets) {
+          const nextPhoto = treePhotos[rocket.photoIdx];
+          if (nextPhoto) taken.add(nextPhoto.id);
+        }
+        const photoIndexes = [];
+        for (let i = 0; i < photoTotal && photoIndexes.length < plan.length; i++) {
+          const idx = (fwPhotoCursor + i) % photoTotal;
+          const id = treePhotos[idx].id;
+          if (taken.has(id)) continue;
+          taken.add(id);
+          photoIndexes.push(idx);
+        }
         const fwColors = getFireworkColors();
         plan.forEach((p, idx) => {
           const jx = (Math.random() - 0.5) * 0.032;
@@ -3516,7 +3651,7 @@
           const sy = height * 0.98;
           const tx = width * Math.max(0.11, Math.min(0.89, p.tx + jx));
           const ty = height * Math.max(0.38, Math.min(0.76, p.ty + jy));
-          const photoIdx = idx < photosPerSalvo ? ((fwPhotoCursor + idx) % photoTotal) : -1;
+          const photoIdx = photoIndexes[idx] ?? -1;
           fwRockets.push({
             delay: p.delay, t: 0, dur: 0.46 + Math.random() * 0.18,
             sx, sy, tx, ty, x: sx, y: sy, trail: [],
@@ -3525,8 +3660,8 @@
           });
           if (idx < 4) setTimeout(() => playFireworkLaunchSfx(), Math.round(p.delay * 1000));
         });
-        if (photoTotal > 0) {
-          fwPhotoCursor = (fwPhotoCursor + photosPerSalvo) % photoTotal;
+        if (photoIndexes.length) {
+          fwPhotoCursor = (photoIndexes[photoIndexes.length - 1] + 1) % photoTotal;
         }
         playStarIgniteSfx();
       }
@@ -3921,6 +4056,12 @@
       const MAX_TREE_PHOTOS = 12;
       let showPhotos = true;
       let treePhotos = []; // [{ id, dataUrl, caption, thumbCanvas, isSample }]
+      let polaroidPhoto = typeof EMBEDDED_PRESET?.polaroid?.dataUrl === 'string' &&
+        EMBEDDED_PRESET.polaroid.dataUrl.startsWith('data:image/') ? EMBEDDED_PRESET.polaroid : null;
+      let polaroidRevealed = false;
+      let activePolaroidCardId = linkedPolaroidId;
+      let savedPolaroidPhoto = null;
+      let polaroidFetchRevision = 0;
       let hoveredPhotoId = null;
       let photoHitRects = []; // front-to-back projected hit boxes for click/hover
       let lightboxIdx = -1;
@@ -4425,7 +4566,6 @@
         const items = [];
         const uiScale = Math.max(0.84, Math.min(1.26, Math.min(width, height) / 580));
         const sprites = getOrnamentSprites(activeThemeKey);
-        let hoveredTooltip = null;
 
         for (let i = 0; i < treePhotos.length; i++) {
           const photo = treePhotos[i];
@@ -4536,28 +4676,18 @@
               rx: Math.max(18, ornR * 1.45),
               ry: Math.max(20, ornR * 1.45)
             });
-            if (isHov) {
-              hoveredTooltip = {
-                text: photo.isSample ? `点开粒子${ORNAMENT_TYPES[ornType]}看照片` : (photo.caption || `点开${ORNAMENT_TYPES[ornType]}看照片`),
-                x: hitCx,
-                y: proj.y - cordLen - 6
-              };
-            }
           }
         }
         ctx.restore();
 
-        if (hoveredTooltip) {
-          drawGiftPillLabel(ctx, hoveredTooltip.text, hoveredTooltip.x, hoveredTooltip.y);
-        }
       }
 
-      function openGiftPhoto(idx, screenX, screenY, frosted) {
+      function openGiftPhoto(idx, screenX, screenY) {
         if (idx < 0 || idx >= treePhotos.length) return;
         unwrapGiftId = treePhotos[idx].id;
         unwrapGiftTime = performance.now();
         spawnGiftOrnamentBurst(screenX, screenY);
-        openPhotoLightbox(idx, frosted);
+        openPhotoLightbox(idx);
       }
 
       function findPhotoAtPoint(x, y) {
@@ -4565,7 +4695,7 @@
         for (let i = fwPhotoHitRects.length - 1; i >= 0; i--) {
           const hr = fwPhotoHitRects[i];
           if (Math.abs(x - hr.cx) <= hr.rx && Math.abs(y - hr.cy) <= hr.ry) {
-            return { ...hr, floating: true };
+            return hr;
           }
         }
         for (let i = photoHitRects.length - 1; i >= 0; i--) {
@@ -4699,7 +4829,6 @@
       let santaHitRect = null;
       let santaHovered = false;
       let santaBurstPulse = 0;
-      let santaToastShown = false;
       let santaCycleElapsed = 0.0; // Starts cleanly from the left edge as soon as the tree reveals
       const SANTA_FLY_DURATION = 14.5;
       const SANTA_PAUSE_DURATION = 5.5;
@@ -4709,6 +4838,76 @@
       const sleighTicketTime = sleighTicketBtn.querySelector('time');
       let sleighTicket = null;
       let lastTicketPass = -1;
+      const santaPhotoGiftBtn = document.getElementById('santa-photo-gift');
+      const santaPhotoAction = document.getElementById('santa-photo-action');
+      let santaPhotoGift = null;
+      let autoPhotoGiftDropped = false;
+
+      function clearSantaPhotoGift() {
+        santaPhotoGift = null;
+        autoPhotoGiftDropped = false;
+        santaPhotoGiftBtn.hidden = true;
+      }
+
+      function dropSantaPhotoGift(x, y) {
+        if (santaPhotoGift || !polaroidPhoto) return false;
+        santaPhotoGift = {
+          stage: 'gift',
+          fromX: clamp01(x / width),
+          fromY: clamp01(y / height),
+          toX: sleighTicket ? 1 - sleighTicket.toX : (x < width * 0.52 ? 0.73 : 0.27),
+          toY: 0.69,
+          age: 0
+        };
+        autoPhotoGiftDropped = true;
+        santaPhotoGiftBtn.dataset.stage = 'gift';
+        santaPhotoGiftBtn.setAttribute('aria-label', '拆开圣诞老人的礼物');
+        santaPhotoGiftBtn.removeAttribute('aria-haspopup');
+        santaPhotoAction.textContent = '拆礼物';
+        return true;
+      }
+
+      function updateSantaPhotoGift(dt) {
+        if (!santaPhotoGift) return;
+        const gift = santaPhotoGift;
+        gift.age += dt;
+        const progress = replyReducedMotion.matches ? 1 : clamp01(gift.age / 1.25);
+        const drift = Math.sin(progress * Math.PI * 3) * (1 - progress);
+        const x = width * (gift.fromX + (gift.toX - gift.fromX) * smoothstepJS(0, 1, progress));
+        const lift = gift.stage === 'card' ? 48 * Math.sin(progress * Math.PI) : 0;
+        const y = height * (gift.fromY + (gift.toY - gift.fromY) * progress * progress) - lift;
+        const dockY = toolsVisible ? dock.getBoundingClientRect().top - 29 : height - 40;
+        const screenX = Math.max(40, Math.min(width - 40, x + drift * 17));
+        const screenY = Math.max(116, Math.min(dockY, y));
+        gift.screenX = screenX;
+        gift.screenY = screenY;
+        const transform = `translate(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px) translate(-50%, -50%) rotate(${(drift * 16).toFixed(1)}deg)`;
+        if (santaPhotoGiftBtn.style.transform !== transform) santaPhotoGiftBtn.style.transform = transform;
+        santaPhotoGiftBtn.hidden = false;
+      }
+
+      santaPhotoGiftBtn.addEventListener('click', () => {
+        if (!santaPhotoGift || !polaroidPhoto) return;
+        const gift = santaPhotoGift;
+        const { screenX: x, screenY: y } = gift;
+        if (gift.stage === 'gift') {
+          gift.stage = 'card';
+          gift.fromX = x / width;
+          gift.fromY = y / height;
+          gift.toX = (Math.random() < 0.5 ? 0.15 : 0.63) + Math.random() * 0.20;
+          gift.toY = 0.79 + Math.random() * 0.095;
+          gift.age = 0;
+          santaPhotoGiftBtn.dataset.stage = 'card';
+          santaPhotoGiftBtn.setAttribute('aria-label', '查看地上的拍立得');
+          santaPhotoGiftBtn.setAttribute('aria-haspopup', 'dialog');
+          santaPhotoAction.textContent = '拍立得';
+          spawnGiftOrnamentBurst(x, y);
+          playPhotoOpenSfx();
+          return;
+        }
+        openPhotoLightbox(0, { x, y });
+        btnLbClose.focus();
+      });
 
       function localTicketDate() {
         const today = new Date();
@@ -4721,7 +4920,7 @@
         const date = localTicketDate();
         sleighTicket = {
           fromX: clamp01(x / width), fromY: clamp01(y / height),
-          toX: x < width * 0.52 ? 0.73 : 0.27,
+          toX: santaPhotoGift ? 1 - santaPhotoGift.toX : (x < width * 0.52 ? 0.73 : 0.27),
           age: 0, date
         };
         sleighTicketTime.dateTime = date;
@@ -5036,6 +5235,12 @@
           const ticketOrigin = toScreen(-70, 8);
           if (ticketOrigin.x > 25 && ticketOrigin.x < width - 25) dropSleighTicket(ticketOrigin.x, ticketOrigin.y);
         }
+        if (!autoPhotoGiftDropped && p >= 0.57 && p <= 0.79 && vis > 0.65) {
+          const photoGiftOrigin = toScreen(-70, 8);
+          if (photoGiftOrigin.x > 26 && photoGiftOrigin.x < width - 26) {
+            dropSantaPhotoGift(photoGiftOrigin.x, photoGiftOrigin.y);
+          }
+        }
         const runnerTail = toScreen(-122, 23 + sleighBobCur);
         const midTail = toScreen(-120, 6 + sleighBobCur);
         const upperTail = toScreen(-118, -14 + sleighBobCur);
@@ -5241,16 +5446,6 @@
             ctx.arc(hPos.x, hPos.y, hR, 0, Math.PI * 2);
             ctx.fill();
           }
-          if (santaHovered && !starHovered && !hoveredPhotoId) {
-            const tipPos = toScreen(-64, -46 + sleighBob);
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.globalAlpha = 0.90 * vis;
-            ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
-            ctx.fillStyle = '#ffe9b8';
-            ctx.fillText('点我撒礼物 ✨', tipPos.x, tipPos.y);
-          }
         }
 
         ctx.restore();
@@ -5296,7 +5491,7 @@
           { box: [108, 224, 178], ribbon: [255, 232, 148], glow: 0 }, // emerald-mint & gold
           { box: [126, 206, 255], ribbon: [255, 250, 255], glow: 2 }  // icy-blue & starlight white
         ];
-        const count = 10;
+        const count = dropSantaPhotoGift(ox, oy) ? 9 : 10;
         for (let i = 0; i < count; i++) {
           if (santaDroppedGifts.length >= 38) santaDroppedGifts.shift();
           const spreadT = count > 1 ? (i / (count - 1) - 0.5) : 0;
@@ -5319,11 +5514,6 @@
             maxLife: 7.5 + Math.random() * 2.2,
             sparkAcc: 0
           });
-        }
-
-        if (!santaToastShown) {
-          santaToastShown = true;
-          showToast('圣诞老人撒下了一波星光礼物！');
         }
       }
 
@@ -6503,7 +6693,7 @@
         else if (isPointOnSanta(x, y)) triggerSantaGiftShower(x, y);
         else {
           const hitPhoto = findPhotoAtPoint(x, y);
-          if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy, !hitPhoto.floating);
+          if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy);
           else if (isPointOnCouple(x, y)) triggerCoupleStargaze(x, y);
           else if (!introActive) triggerWish(x, y);
         }
@@ -6518,13 +6708,13 @@
         hasInteracted = true;
       }, { passive: false });
 
-      // ---------- Zero-Dependency ISO/IEC 18004 QR Code Encoder (V1..V14, EC Level M, UTF-8) ----------
+      // ---------- Zero-Dependency ISO/IEC 18004 QR Code Encoder (V1..V15, EC Level M, UTF-8) ----------
       function encodeQRMatrix(text) {
         const bytes = new TextEncoder().encode(text);
         const ALIGN = [
           [], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
           [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
-          [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66]
+          [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70]
         ];
         const EC_M = [
           null,
@@ -6532,10 +6722,10 @@
           [18, 2, 32, 0, 0],   [24, 2, 43, 0, 0],   [16, 4, 27, 0, 0],
           [18, 4, 31, 0, 0],   [22, 2, 38, 2, 39],  [22, 3, 36, 2, 37],
           [26, 4, 43, 1, 44],  [30, 1, 50, 4, 51],  [22, 6, 36, 2, 37],
-          [22, 8, 37, 1, 38],  [24, 4, 40, 5, 41]
+          [22, 8, 37, 1, 38],  [24, 4, 40, 5, 41], [24, 5, 41, 5, 42]
         ];
         let ver = 0;
-        for (let v = 1; v <= 14; v++) {
+        for (let v = 1; v < EC_M.length; v++) {
           const [, b1, d1, b2, d2] = EC_M[v];
           if ((4 + (v <= 9 ? 8 : 16)) + bytes.length * 8 <= (b1 * d1 + b2 * d2) * 8) { ver = v; break; }
         }
@@ -6747,6 +6937,47 @@
       const btnPhotoReset = document.getElementById('btn-photo-reset');
       const photoCountHint = document.getElementById('photo-count-hint');
       const photoGrid = document.getElementById('photo-grid');
+      const polaroidSlotImg = document.getElementById('polaroid-slot-img');
+      const polaroidFileInput = document.getElementById('polaroid-file-input');
+      const btnPolaroidAdd = document.getElementById('btn-polaroid-add');
+      const btnPolaroidRemove = document.getElementById('btn-polaroid-remove');
+
+      function renderPolaroidSlot() {
+        if (polaroidPhoto) polaroidSlotImg.src = polaroidPhoto.dataUrl;
+        else polaroidSlotImg.removeAttribute('src');
+        polaroidSlotImg.hidden = btnPolaroidRemove.hidden = !polaroidPhoto;
+        btnPolaroidAdd.textContent = polaroidPhoto ? '更换拍立得' : '上传拍立得';
+      }
+
+      function replacePolaroid(photo) {
+        polaroidFetchRevision++;
+        polaroidPhoto = photo;
+        polaroidRevealed = false;
+        activePolaroidCardId = '';
+        savedPolaroidPhoto = null;
+        if (!photo) clearSantaPhotoGift();
+        renderPolaroidSlot();
+      }
+
+      btnPolaroidAdd.addEventListener('click', () => {
+        polaroidFileInput.value = '';
+        polaroidFileInput.click();
+      });
+      btnPolaroidRemove.addEventListener('click', () => replacePolaroid(null));
+      polaroidFileInput.addEventListener('change', async () => {
+        const file = polaroidFileInput.files?.[0];
+        if (!file) return;
+        const revision = ++polaroidFetchRevision;
+        try {
+          const photo = await processUploadedPhotoFile(file);
+          if (revision !== polaroidFetchRevision) return;
+          replacePolaroid(photo);
+          if (!santaPhotoGift) autoPhotoGiftDropped = false;
+          showToast('已设置拍立得照片');
+        } catch (_) {
+          if (revision === polaroidFetchRevision) showToast('照片没能打开，请换一张');
+        }
+      });
       const fireworkPhotoStatus = document.getElementById('firework-photo-status');
       const fireworkPhotoMessage = document.getElementById('firework-photo-message');
       const fireworkPhotoRetry = document.getElementById('firework-photo-retry');
@@ -6779,7 +7010,6 @@
       const frostCanvas = document.getElementById('lightbox-frost');
       const frostCtx = frostCanvas.getContext('2d');
       const frostActions = document.getElementById('frost-actions');
-      const frostHint = document.getElementById('frost-hint');
       const frostReveal = document.getElementById('btn-frost-reveal');
       const replyReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       let frostGift = false;
@@ -6798,13 +7028,12 @@
         frostCanvas.classList.remove('melting');
         frostCanvas.style.backgroundColor = covered ? '#d3d8e1' : '';
         frostActions.hidden = frostCanvas.hidden = !covered;
-        frostHint.textContent = '擦开一角，剩下的霜会慢慢融掉';
         frostReveal.hidden = false;
       }
 
       function paintFrost() {
         if (frostState !== 'covered' || !frostCtx) return;
-        const { width: w, height: h } = frostCanvas.getBoundingClientRect();
+        const w = frostCanvas.clientWidth, h = frostCanvas.clientHeight;
         if (w < 12 || h < 12 || (frostSize && Math.abs(frostSize.w - w) < 2 && Math.abs(frostSize.h - h) < 2)) return;
         const density = Math.min(2, window.devicePixelRatio || 1);
         frostSize = { w, h };
@@ -6848,10 +7077,10 @@
       function meltFrost() {
         if (frostState !== 'covered') return;
         frostState = 'melting';
+        if (frostGift) polaroidRevealed = true;
         frostPointer = null;
         if (document.activeElement === frostReveal) btnLbClose.focus();
         frostReveal.hidden = true;
-        frostHint.textContent = '霜正在融掉…';
         frostCanvas.classList.add('melting');
         frostMeltTimer = window.setTimeout(() => {
           frostState = 'clear';
@@ -6871,10 +7100,17 @@
         frostCells.add(`${Math.floor(x / 14)},${Math.floor(y / 14)}`);
       }
 
+      function frostPoint(event) {
+        const bounds = frostCanvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - bounds.left) * frostSize.w / bounds.width,
+          y: (event.clientY - bounds.top) * frostSize.h / bounds.height
+        };
+      }
+
       function rubFrost(event) {
         if (!frostPointer || frostPointer.id !== event.pointerId || frostState !== 'covered' || !frostSize) return;
-        const bounds = frostCanvas.getBoundingClientRect();
-        const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+        const { x, y } = frostPoint(event);
         const fromX = frostPointer.x, fromY = frostPointer.y;
         const distance = Math.hypot(x - fromX, y - fromY);
         const steps = Math.max(1, Math.ceil(distance / 8));
@@ -6890,8 +7126,7 @@
 
       frostCanvas.addEventListener('pointerdown', (event) => {
         if (!frostSize || frostPointer || event.button !== 0 || frostState !== 'covered') return;
-        const bounds = frostCanvas.getBoundingClientRect();
-        frostPointer = { id: event.pointerId, x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+        frostPointer = { id: event.pointerId, ...frostPoint(event) };
         frostCanvas.setPointerCapture(event.pointerId);
         rubFrost(event);
       });
@@ -7024,6 +7259,7 @@
       }
 
       function renderPhotoManagerGrid() {
+        renderPolaroidSlot();
         photoGrid.innerHTML = '';
         if (treePhotos.length === 0) {
           const empty = document.createElement('div');
@@ -7090,35 +7326,42 @@
       }
 
       function showLightboxAt(idx) {
-        if (treePhotos.length === 0) { closePhotoLightbox(); return; }
-        lightboxIdx = ((idx % treePhotos.length) + treePhotos.length) % treePhotos.length;
-        const p = treePhotos[lightboxIdx];
+        if (frostGift ? !polaroidPhoto : treePhotos.length === 0) { closePhotoLightbox(); return; }
+        lightboxIdx = frostGift ? -1 : ((idx % treePhotos.length) + treePhotos.length) % treePhotos.length;
+        const p = frostGift ? polaroidPhoto : treePhotos[lightboxIdx];
         const ornName = ORNAMENT_TYPES[lightboxIdx % 3];
-        lightboxBadge.textContent = `粒子${ornName}礼物 ${lightboxIdx + 1} / ${treePhotos.length}`;
-        resetFrost(frostGift && Boolean(frostCtx));
+        lightboxBadge.textContent = frostGift ? '圣诞老人的拍立得' : `粒子${ornName}礼物 ${lightboxIdx + 1} / ${treePhotos.length}`;
+        resetFrost(frostGift && !polaroidRevealed && Boolean(frostCtx));
         lightboxImg.src = p.dataUrl;
         requestAnimationFrame(paintFrost);
-        lightboxCaption.textContent = p.caption || `圣诞回忆 ${lightboxIdx + 1}/${treePhotos.length}`;
-        const multi = treePhotos.length > 1;
+        lightboxCaption.textContent = frostGift ? (p.caption || '') : (p.caption || `圣诞回忆 ${lightboxIdx + 1}/${treePhotos.length}`);
+        const multi = !frostGift && treePhotos.length > 1;
+        btnLbUpload.hidden = frostGift;
         btnLbPrev.style.visibility = multi ? 'visible' : 'hidden';
         btnLbNext.style.visibility = multi ? 'visible' : 'hidden';
       }
-      function openPhotoLightbox(idx, frosted = false) {
-        if (treePhotos.length === 0) return;
-        frostGift = frosted;
+      function openPhotoLightbox(idx, santaOrigin = null) {
+        if (santaOrigin ? !polaroidPhoto : treePhotos.length === 0) return;
+        frostGift = Boolean(santaOrigin);
         playPhotoOpenSfx();
         showLightboxAt(idx);
-        if (lightboxCard) {
-          lightboxCard.style.animation = 'none';
-          void lightboxCard.offsetWidth;
-          lightboxCard.style.animation = '';
+        photoLightbox.classList.toggle('from-santa', frostGift);
+        lightboxCard.classList.toggle('from-santa', frostGift);
+        if (santaOrigin) {
+          lightboxCard.style.setProperty('--santa-photo-x', `${santaOrigin.x - width * 0.5}px`);
+          lightboxCard.style.setProperty('--santa-photo-y', `${santaOrigin.y - height * 0.5}px`);
         }
         photoLightbox.classList.remove('hidden');
+        lightboxCard.style.animation = 'none';
+        void lightboxCard.offsetWidth;
+        lightboxCard.style.animation = '';
       }
       function closePhotoLightbox() {
         photoLightbox.classList.add('hidden');
         resetFrost(false);
         lightboxIdx = -1;
+        if (frostGift && !santaPhotoGiftBtn.hidden) santaPhotoGiftBtn.focus();
+        frostGift = false;
       }
 
       btnPhotos.addEventListener('click', openPhotoModal);
@@ -7148,6 +7391,7 @@
       function resetToMakeMyOwnTree() {
         unlockAudio();
         leaveSharedPhotoMode();
+        replacePolaroid(null);
         snowNames = [];
         joinedSnowHere = false;
         snowScootAt = snowDialogAt = snowArrival = null;
@@ -7230,8 +7474,8 @@
       window.addEventListener('keydown', (e) => {
         if (!photoLightbox.classList.contains('hidden')) {
           if (e.key === 'Escape') closePhotoLightbox();
-          else if (e.key === 'ArrowLeft') { playPhotoOpenSfx(); showLightboxAt(lightboxIdx - 1); }
-          else if (e.key === 'ArrowRight') { playPhotoOpenSfx(); showLightboxAt(lightboxIdx + 1); }
+          else if (!frostGift && e.key === 'ArrowLeft') { playPhotoOpenSfx(); showLightboxAt(lightboxIdx - 1); }
+          else if (!frostGift && e.key === 'ArrowRight') { playPhotoOpenSfx(); showLightboxAt(lightboxIdx + 1); }
         } else if (!photoModal.classList.contains('hidden') && e.key === 'Escape') {
           closePhotoModal();
         }
@@ -7241,12 +7485,26 @@
       let activeCloudSignature = '';
       let cloudSyncInFlight = false;
 
+      function serializeSharePhoto(photo) {
+        return { id: photo.id, dataUrl: photo.dataUrl, caption: (photo.caption || '').slice(0, 40) };
+      }
+
       function getCustomSharePhotos() {
-        return treePhotos.filter((p) => !p.isSample && p.dataUrl).map((p) => ({
-          id: p.id,
-          dataUrl: p.dataUrl,
-          caption: (p.caption || '').slice(0, 40)
-        }));
+        return treePhotos.filter((photo) => !photo.isSample && photo.dataUrl).map(serializeSharePhoto);
+      }
+
+      function sharePhotoCount() {
+        return getCustomSharePhotos().length + (polaroidPhoto || activePolaroidCardId ? 1 : 0);
+      }
+
+      function needsPhotoSeal() {
+        return (getCustomSharePhotos().length > 0 && !isCurrentDraftSyncedToCloud()) ||
+          Boolean(polaroidPhoto && polaroidPhoto !== savedPolaroidPhoto);
+      }
+
+      function cloudIdForSharing() {
+        const stillReadingOriginal = sharedPhotoState === 'loading' || sharedPhotoState === 'error';
+        return stillReadingOriginal ? initialCloudCardId : activeCloudCardId;
       }
 
       function computeCloudCardSignature() {
@@ -7267,7 +7525,7 @@
       function syncBrowserShareUrl() {
         try {
           if (!/^https?:$/i.test(window.location.protocol) || !window.history?.replaceState) return;
-          if (sharedPhotoState !== 'local' || snowNames.length) return;
+          if (sharedPhotoState !== 'local' || snowNames.length || polaroidPhoto || activePolaroidCardId) return;
           // Never write a sealed ?id= card back into the editor's own address bar:
           // that way refreshing or reopening always lets you start a fresh edit,
           // while each saved QR code / copied link stays bound to its own ?id=.
@@ -7500,10 +7758,11 @@
         qrSaveNote.hidden = true;
       }
 
-      function addSnowToShareUrl(url) {
-        if (!snowNames.length) return url;
+      function addExtrasToShareUrl(url) {
+        if (!snowNames.length && !activePolaroidCardId) return url;
         const next = new URL(url);
-        next.searchParams.set('sit', bytesToBase64Url(new TextEncoder().encode(snowNames.join('\n'))));
+        if (snowNames.length) next.searchParams.set('sit', bytesToBase64Url(new TextEncoder().encode(snowNames.join('\n'))));
+        if (activePolaroidCardId) next.searchParams.set('p', activePolaroidCardId);
         return next.href;
       }
 
@@ -7514,14 +7773,14 @@
           : PUBLIC_TREE_URL;
         const cardId = (cloudCardId !== undefined) ? cloudCardId : activeCloudCardId;
         if (cardId) {
-          return addSnowToShareUrl(base + '?id=' + encodeURIComponent(cardId));
+          return addExtrasToShareUrl(base + '?id=' + encodeURIComponent(cardId));
         }
         const msg = greetingText.trim() || 'Merry Christmas';
         if (msg === 'Merry Christmas' && !greetingFrom && activeThemeKey === 'pinkgold' && showSnow && greetingNamePos === 'tr') {
-          return addSnowToShareUrl(base === PUBLIC_TREE_URL ? PUBLIC_QR_LINK : base + '?clean=1');
+          return addExtrasToShareUrl(base === PUBLIC_TREE_URL ? PUBLIC_QR_LINK : base + '?clean=1');
         }
         const packed = encodeSharePayload(msg, greetingFrom, activeThemeKey, true, showSnow, greetingNamePos);
-        return addSnowToShareUrl(packed ? base + '?s=' + packed : base + '?clean=1');
+        return addExtrasToShareUrl(packed ? base + '?s=' + packed : base + '?clean=1');
       }
 
       function renderSharePoster(url) {
@@ -7899,7 +8158,8 @@
           snow: !!showSnow,
           clean: true,
           ver: Date.now().toString(36),
-          photos: customPhotos
+          photos: customPhotos,
+          polaroid: polaroidPhoto ? serializeSharePhoto(polaroidPhoto) : null
         };
         const clone = document.documentElement.cloneNode(true);
         const embeddedAudio = clone.querySelector('#background-music');
@@ -7923,6 +8183,8 @@
         });
         const grid = clone.querySelector('#photo-grid');
         if (grid) grid.innerHTML = '';
+        clone.querySelector('#polaroid-slot-img').removeAttribute('src');
+        clone.querySelector('#polaroid-slot-img').hidden = true;
         const pImg = clone.querySelector('#share-poster-img');
         if (pImg) { pImg.removeAttribute('src'); pImg.hidden = false; }
         const pMask = clone.querySelector('#share-pending-mask');
@@ -7939,6 +8201,7 @@
         clone.querySelector('#btn-export-html').disabled = false;
         clone.querySelector('#open-gift').hidden = true;
         clone.querySelector('#sleigh-ticket').hidden = true;
+        clone.querySelector('#santa-photo-gift').hidden = true;
         clone.querySelector('#reply-dialog').hidden = true;
         clone.querySelector('#reply-ticket-message').textContent = '';
         clone.querySelector('#reply-ticket-signature').textContent = '';
@@ -7989,15 +8252,9 @@
         }
       }
 
-      async function syncCustomCardToCloud() {
+      async function uploadPhotoCard(customPhotos) {
         const apiBase = CLOUD_SHARE_API.trim().replace(/\/+$/, '');
         if (!apiBase) throw new Error('Cloud share API not configured');
-        const customPhotos = getCustomSharePhotos();
-        if (customPhotos.length === 0) return null;
-        const sig = computeCloudCardSignature();
-        if (activeCloudCardId && activeCloudSignature === sig) {
-          return activeCloudCardId;
-        }
         const preparedPhotos = await preparePhotosForCloudUpload(customPhotos);
         const payload = {
           msg: greetingText.trim() || 'Merry Christmas',
@@ -8024,9 +8281,7 @@
             if (Number(data.photoCount) !== preparedPhotos.length) {
               throw new Error('Uploaded photo count mismatch');
             }
-            activeCloudCardId = String(data.id);
-            activeCloudSignature = sig;
-            return activeCloudCardId;
+            return String(data.id);
           } catch (err) {
             lastErr = err;
             if (attempt === 0) {
@@ -8035,6 +8290,46 @@
           }
         }
         throw lastErr || new Error('Cloud upload failed');
+      }
+
+      async function syncCustomCardToCloud() {
+        const photos = getCustomSharePhotos();
+        if (!photos.length || isCurrentDraftSyncedToCloud()) return;
+        const signature = computeCloudCardSignature();
+        const cardId = await uploadPhotoCard(photos);
+        if (signature === computeCloudCardSignature()) {
+          activeCloudCardId = cardId;
+          activeCloudSignature = signature;
+        }
+      }
+
+      async function syncPolaroidToCloud() {
+        const photo = polaroidPhoto;
+        if (!photo || photo === savedPolaroidPhoto) return;
+        const cardId = await uploadPhotoCard([serializeSharePhoto(photo)]);
+        if (photo === polaroidPhoto) {
+          activePolaroidCardId = cardId;
+          savedPolaroidPhoto = photo;
+        }
+      }
+
+      async function loadLinkedPolaroid() {
+        if (!linkedPolaroidId) return;
+        const revision = polaroidFetchRevision;
+        for (const base of CLOUD_SHARE_READ_APIS) {
+          try {
+            const response = await fetchWithTimeout(`${base}/cards/${encodeURIComponent(linkedPolaroidId)}`, {}, 12000);
+            if (revision !== polaroidFetchRevision) return;
+            if (!response.ok) continue;
+            const card = await response.json();
+            const photo = card?.photos?.[0];
+            if (revision !== polaroidFetchRevision) return;
+            if (typeof photo?.dataUrl !== 'string' || !photo.dataUrl.startsWith('data:image/')) continue;
+            polaroidPhoto = savedPolaroidPhoto = photo;
+            renderPolaroidSlot();
+            return;
+          } catch (_) {}
+        }
       }
 
       async function loadCloudCardById(cardId) {
@@ -8105,6 +8400,7 @@
       if (sharedPhotoState === 'loading') {
         loadCloudCardById(initialCloudCardId);
       }
+      loadLinkedPolaroid();
 
       function updateShareModalButtons(needsSeal, busy = false) {
         btnCopyLink.disabled = busy;
@@ -8148,13 +8444,14 @@
         }
       }
 
+      function setSharedPhotoNote(count) {
+        const polaroidNote = activePolaroidCardId ? '（含独立拍立得）' : '';
+        setShareCloudNote(`已封存 ${count} 张照片${polaroidNote}，可把链接或二维码发给朋友。`, 'ok');
+      }
+
       async function sealCustomPhotosAndRenderQr() {
-        const customPhotos = getCustomSharePhotos();
-        if (customPhotos.length === 0) return true;
-        if (isCurrentDraftSyncedToCloud()) {
-          shareLink = buildShareUrl(activeCloudCardId);
-          renderSharePoster(shareLink);
-          updateShareModalButtons(false, false);
+        if (!needsPhotoSeal()) {
+          shareLink = buildShareUrl(cloudIdForSharing());
           return true;
         }
         if (!CLOUD_SHARE_API.trim()) {
@@ -8163,26 +8460,23 @@
         }
         if (cloudSyncInFlight) return false;
         cloudSyncInFlight = true;
+        const count = sharePhotoCount();
         updateShareModalButtons(true, true);
-        setShareCloudNote(`正在上传 ${customPhotos.length} 张照片并生成专属二维码，请稍候…`);
+        setShareCloudNote(`正在上传 ${count} 张照片并生成专属二维码，请稍候…`);
         try {
-          const cardId = await syncCustomCardToCloud();
-          if (!cardId) throw new Error('Missing cardId');
-          shareLink = buildShareUrl(cardId);
+          const outcomes = await Promise.allSettled([syncCustomCardToCloud(), syncPolaroidToCloud()]);
+          if (outcomes.some((result) => result.status === 'rejected') || needsPhotoSeal()) {
+            throw new Error('Photos not sealed');
+          }
+          shareLink = buildShareUrl(cloudIdForSharing());
           renderSharePoster(shareLink);
           updateShareModalButtons(false, false);
-          setShareCloudNote(
-            `已将 ${customPhotos.length} 张专属照片封存到上方二维码！仅扫此二维码可见，不影响原链接和之前发给其他朋友的二维码。`,
-            'ok'
-          );
+          setSharedPhotoNote(sharePhotoCount());
           return true;
         } catch (_) {
-          showPendingSealPoster(customPhotos.length, true);
+          showPendingSealPoster(sharePhotoCount(), true);
           updateShareModalButtons(true, false);
-          setShareCloudNote(
-            '云端上传失败，未生成不含照片的二维码。请检查网络后重试，或点击「工具 → 导出网页」发送。',
-            'error'
-          );
+          setShareCloudNote('照片还没有封存成功，请重新生成。', 'error');
           showToast('照片上传失败，请重试');
           return false;
         } finally {
@@ -8192,54 +8486,35 @@
 
       function openShareModal() {
         shareBackToSnow = document.activeElement === snowSeatAction;
-        if (sharedPhotoState === 'loading' || sharedPhotoState === 'error') {
-          shareLink = buildShareUrl(initialCloudCardId);
-          renderSharePoster(shareLink);
-          updateShareModalButtons(false, false);
-          setShareCloudNote('这是原宝藏链接，打开后会加载发送者的照片。');
-          shareModal.classList.remove('hidden');
-          btnCopyLink.focus();
-          return;
-        }
-        const customPhotos = getCustomSharePhotos();
-        if (activeCloudCardId && !isCurrentDraftSyncedToCloud()) {
+        qrSaveNote.hidden = true;
+        if (activeCloudCardId && !isCurrentDraftSyncedToCloud() && sharedPhotoState !== 'loading' && sharedPhotoState !== 'error') {
           invalidateCloudShareCache();
         }
-        qrSaveNote.hidden = true;
-
-        if (customPhotos.length > 0 && !isCurrentDraftSyncedToCloud()) {
-          // Do NOT upload or render a photo-less QR until the user explicitly chooses to save/copy!
-          showPendingSealPoster(customPhotos.length, false);
-          updateShareModalButtons(true, false);
-          setShareCloudNote('不保存二维码时照片不会留存；点击「生成并保存二维码」后才会生成含照片的专属二维码。');
+        const count = sharePhotoCount();
+        if (needsPhotoSeal()) {
+          showPendingSealPoster(count, false);
+          updateShareModalButtons(true, cloudSyncInFlight);
+          setShareCloudNote('生成链接或二维码后，朋友打开时就能看到这些照片。');
           shareModal.classList.remove('hidden');
           btnSavePoster.focus();
           return;
         }
 
-        if (customPhotos.length > 0 && isCurrentDraftSyncedToCloud()) {
-          shareLink = buildShareUrl(activeCloudCardId);
-          renderSharePoster(shareLink);
-          updateShareModalButtons(false, false);
-          setShareCloudNote(
-            `已将 ${customPhotos.length} 张专属照片封存到上方二维码！仅扫此二维码可见，不影响原链接和之前发给其他朋友的二维码。`,
-            'ok'
-          );
-          shareModal.classList.remove('hidden');
-          btnSavePoster.focus();
-          return;
-        }
-
-        shareLink = buildShareUrl('');
+        shareLink = buildShareUrl(cloudIdForSharing());
         const publicDefault = shareLink === PUBLIC_QR_LINK &&
           window.location.origin === new URL(PUBLIC_TREE_URL).origin;
         if (publicDefault) setSharePoster(PUBLIC_QR_IMAGE);
         else renderSharePoster(shareLink);
         updateShareModalButtons(false, false);
-        setShareCloudNote(snowNames.length
-          ? (snowNames.length < 3 ? '把链接发给下一位，邀请对方坐到树下。' : '把这场雪分享给朋友。')
-          : '祝福语、草书名字与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
-        syncBrowserShareUrl();
+        if (count > 0) setSharedPhotoNote(count);
+        else if (sharedPhotoState === 'loading' || sharedPhotoState === 'error') {
+          setShareCloudNote('这是原宝藏链接，打开后会加载发送者的照片。');
+        } else {
+          setShareCloudNote(snowNames.length
+            ? (snowNames.length < 3 ? '把链接发给下一位，邀请对方坐到树下。' : '把这场雪分享给朋友。')
+            : '祝福语、草书名字与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
+          syncBrowserShareUrl();
+        }
         shareModal.classList.remove('hidden');
         btnCopyLink.focus();
       }
@@ -8264,13 +8539,13 @@
       });
 
       btnCopyLink.addEventListener('click', async () => {
-        const customPhotos = getCustomSharePhotos();
-        if (customPhotos.length > 0 && !isCurrentDraftSyncedToCloud()) {
+        if (needsPhotoSeal()) {
           const ok = await sealCustomPhotosAndRenderQr();
           if (!ok) return;
         }
         if (!shareLink) return;
-        const okToast = customPhotos.length > 0 ? `专属链接已复制（含 ${customPhotos.length} 张照片）` : '链接已复制';
+        const count = sharePhotoCount();
+        const okToast = count > 0 ? `专属链接已复制（含 ${count} 张照片）` : '链接已复制';
         try {
           if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(shareLink);
@@ -8316,8 +8591,7 @@
       }
 
       btnSavePoster.addEventListener('click', async () => {
-        const customPhotos = getCustomSharePhotos();
-        if (customPhotos.length > 0 && !isCurrentDraftSyncedToCloud()) {
+        if (needsPhotoSeal()) {
           const ok = await sealCustomPhotosAndRenderQr();
           if (!ok) return;
         }
@@ -8506,6 +8780,7 @@
         drawSnow(fxCtx, dt, elapsed);
         drawSantaDroppedGifts(fxCtx, dt, elapsed, palette);
         updateSleighTicket(dt);
+        updateSantaPhotoGift(dt);
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
         drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
 
