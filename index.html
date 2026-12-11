@@ -525,7 +525,24 @@
       100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); }
     }
     .lightbox-card.from-santa {
+      padding: 10px 11px 12px;
+      border: 1px solid rgba(255, 216, 230, 0.3);
+      border-radius: 13px;
+      background: #19101d;
+      color: #fff4f7;
       animation: santaPolaroidIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .lightbox-card.from-santa #lightbox-badge {
+      padding: 2px 6px;
+      border: none;
+      background: transparent;
+      color: #ffe9f5;
+    }
+    .lightbox-card.from-santa #lightbox-caption { color: #eed8e5; }
+    .lightbox-card.from-santa .lb-nav-btn {
+      border-color: rgba(255, 218, 231, 0.28);
+      background: rgba(255, 218, 231, 0.08);
+      color: #ffe9f5;
     }
     @keyframes santaPolaroidBackdrop {
       from { background-color: rgba(5, 2, 10, 0.18); backdrop-filter: blur(0); }
@@ -664,11 +681,11 @@
     #santa-photo-gift[hidden] { display: none; }
     #santa-photo-gift[data-stage="card"] .santa-photo-box { display: none; }
     .ground-polaroid {
-      width: 31px;
-      height: 37px;
-      padding: 3px 3px 7px;
+      width: 35px;
+      height: 27px;
+      border: 1px solid #e9e3f2;
       border-radius: 3px;
-      background: #fff0de;
+      overflow: hidden;
       box-shadow: 0 0 13px rgba(255, 210, 234, 0.65);
       transform: rotate(-9deg);
     }
@@ -698,12 +715,14 @@
       font-weight: 600;
     }
     #polaroid-slot-img {
-      width: 40px;
-      height: 46px;
-      object-fit: cover;
-      border: 3px solid #fff0df;
-      border-bottom-width: 8px;
-      border-radius: 3px;
+      display: block;
+      max-width: 64px;
+      max-height: 44px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border: 1px solid rgba(255, 226, 232, 0.4);
+      border-radius: 4px;
     }
     #polaroid-slot-img[hidden], #btn-polaroid-remove[hidden] { display: none; }
     .polaroid-upload-slot .pill-btn { min-height: 44px; }
@@ -1351,11 +1370,11 @@
         <span id="photo-count-hint" class="photo-hint">最多可挂 12 个粒子礼物</span>
       </div>
       <section class="polaroid-upload-slot" aria-labelledby="polaroid-slot-title">
-        <h3 id="polaroid-slot-title">拍立得照片</h3>
-        <img id="polaroid-slot-img" alt="当前拍立得照片" hidden />
-        <input id="polaroid-file-input" type="file" accept="image/*" aria-label="选择拍立得照片" hidden />
-        <button id="btn-polaroid-add" type="button" class="pill-btn">上传拍立得</button>
-        <button id="btn-polaroid-remove" type="button" class="pill-btn" hidden>移除拍立得</button>
+        <h3 id="polaroid-slot-title">雪霜照片</h3>
+        <img id="polaroid-slot-img" alt="当前雪霜照片" hidden />
+        <input id="polaroid-file-input" type="file" accept="image/*" aria-label="选择雪霜照片" hidden />
+        <button id="btn-polaroid-add" type="button" class="pill-btn">上传雪霜照片</button>
+        <button id="btn-polaroid-remove" type="button" class="pill-btn" hidden>移除雪霜照片</button>
       </section>
       <div id="photo-grid" class="photo-grid"></div>
     </div>
@@ -4898,9 +4917,9 @@
           gift.toY = 0.79 + Math.random() * 0.095;
           gift.age = 0;
           santaPhotoGiftBtn.dataset.stage = 'card';
-          santaPhotoGiftBtn.setAttribute('aria-label', '查看地上的拍立得');
+          santaPhotoGiftBtn.setAttribute('aria-label', '查看地上的雪霜照片');
           santaPhotoGiftBtn.setAttribute('aria-haspopup', 'dialog');
-          santaPhotoAction.textContent = '拍立得';
+          santaPhotoAction.textContent = '雪霜照片';
           spawnGiftOrnamentBurst(x, y);
           playPhotoOpenSfx();
           return;
@@ -6946,7 +6965,7 @@
         if (polaroidPhoto) polaroidSlotImg.src = polaroidPhoto.dataUrl;
         else polaroidSlotImg.removeAttribute('src');
         polaroidSlotImg.hidden = btnPolaroidRemove.hidden = !polaroidPhoto;
-        btnPolaroidAdd.textContent = polaroidPhoto ? '更换拍立得' : '上传拍立得';
+        btnPolaroidAdd.textContent = polaroidPhoto ? '更换雪霜照片' : '上传雪霜照片';
       }
 
       function replacePolaroid(photo) {
@@ -6973,7 +6992,7 @@
           if (revision !== polaroidFetchRevision) return;
           replacePolaroid(photo);
           if (!santaPhotoGift) autoPhotoGiftDropped = false;
-          showToast('已设置拍立得照片');
+          showToast('已设置雪霜照片');
         } catch (_) {
           if (revision === polaroidFetchRevision) showToast('照片没能打开，请换一张');
         }
@@ -7330,7 +7349,7 @@
         lightboxIdx = frostGift ? -1 : ((idx % treePhotos.length) + treePhotos.length) % treePhotos.length;
         const p = frostGift ? polaroidPhoto : treePhotos[lightboxIdx];
         const ornName = ORNAMENT_TYPES[lightboxIdx % 3];
-        lightboxBadge.textContent = frostGift ? '圣诞老人的拍立得' : `粒子${ornName}礼物 ${lightboxIdx + 1} / ${treePhotos.length}`;
+        lightboxBadge.textContent = frostGift ? '雪霜照片' : `粒子${ornName}礼物 ${lightboxIdx + 1} / ${treePhotos.length}`;
         resetFrost(frostGift && !polaroidRevealed && Boolean(frostCtx));
         lightboxImg.src = p.dataUrl;
         requestAnimationFrame(paintFrost);
@@ -7343,6 +7362,8 @@
       function openPhotoLightbox(idx, santaOrigin = null) {
         if (santaOrigin ? !polaroidPhoto : treePhotos.length === 0) return;
         frostGift = Boolean(santaOrigin);
+        photoLightbox.setAttribute('aria-label', frostGift ? '查看雪霜照片' : '拆开粒子礼物查看照片');
+        lightboxImg.alt = frostGift ? '雪霜照片' : '圣诞树礼物照片';
         playPhotoOpenSfx();
         showLightboxAt(idx);
         photoLightbox.classList.toggle('from-santa', frostGift);
@@ -8445,7 +8466,7 @@
       }
 
       function setSharedPhotoNote(count) {
-        const polaroidNote = activePolaroidCardId ? '（含独立拍立得）' : '';
+        const polaroidNote = activePolaroidCardId ? '（含雪霜照片）' : '';
         setShareCloudNote(`已封存 ${count} 张照片${polaroidNote}，可把链接或二维码发给朋友。`, 'ok');
       }
 
