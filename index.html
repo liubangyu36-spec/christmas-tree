@@ -873,12 +873,33 @@
       #control-bar .btn-group {
         flex-wrap: wrap;
         justify-content: center;
+        flex-shrink: 1;
+        max-width: 100%;
       }
       #control-bar .divider { display: none; }
     }
     @media (max-width: 520px) {
       .scene-actions { gap: 6px; }
       .scene-actions .pill-btn { min-height: 38px; padding-inline: 10px; font-size: 12px; }
+      #greeting-bar {
+        flex-wrap: wrap;
+        border-radius: 18px;
+        padding: 8px 10px;
+        gap: 6px 8px;
+      }
+      #greeting-input {
+        flex: 1 1 100%;
+        width: 100%;
+        padding: 2px 2px 6px;
+        border-bottom: 1px solid rgba(255, 214, 236, 0.16);
+      }
+      #greeting-from-input {
+        flex: 1 1 88px;
+        width: auto;
+        min-width: 0;
+        padding-left: 2px;
+        border-left: none;
+      }
       #zoom-dock { right: 8px; padding: 6px 4px; gap: 5px; }
       #zoom-track { height: 78px; }
       #bright-popover { right: 48px; width: 212px; }
@@ -2292,6 +2313,15 @@
         fwPhotoHitRects = [];
         greetingBurstGlow = 0;
         greetingBurstSparked = false;
+        particleNameActive = false;
+        particleNameElapsed = 0;
+        pendingPhotoFireworks = false;
+        if (typeof updateFireworkPhotoStatus === 'function') updateFireworkPhotoStatus();
+        santaDroppedGifts.length = 0;
+        santaFlightHistory.length = 0;
+        santaWindWisps.length = 0;
+        santaTrailSparks.length = 0;
+        santaCycleElapsed = 0;
         hasClickedStar = false;
         hintOpacity = 1;
         giftSparks.length = 0;
@@ -2764,7 +2794,8 @@
           measured = ctx.measureText(text).width;
         }
         const gx = isPortrait ? (width - measured) * 0.5 : Math.max(22, width * 0.075);
-        const gy = isPortrait ? Math.max(66, height * 0.14) : Math.max(54, height * 0.22);
+        const minPortraitGy = greetingFrom.trim() ? 148 : 112;
+        const gy = isPortrait ? Math.max(minPortraitGy, height * 0.17) : Math.max(54, height * 0.22);
         return { gx, gy, cx: gx + measured * 0.5, fontSize, fontFamily, fontStyle, measured, isPortrait };
       }
 
@@ -2967,8 +2998,9 @@
           : (gx + greetHalfW - nameW * 0.5);
         let anchorCy = greetTopY - nameH * 0.54 - 4;
         const safeRight = width < 680 ? Math.max(16, width - 16) : width - 18;
+        const safeTop = width < height ? 92 : 20;
         anchorCx = Math.max(16 + nameW * 0.5, Math.min(safeRight - nameW * 0.5, anchorCx));
-        anchorCy = Math.max(20 + nameH * 0.5, Math.min(height - 90, anchorCy));
+        anchorCy = Math.max(safeTop + nameH * 0.5, Math.min(height - 90, anchorCy));
 
         const leftX = anchorCx - nameW * 0.5;
         const topY = anchorCy - nameH * 0.5;
@@ -7295,6 +7327,7 @@
               if (greetingFromInput) greetingFromInput.value = greetingFrom;
               if (btnNamePos) btnNamePos.textContent = greetingNamePos === 'tl' ? '左上' : '右上';
               particleNameCacheKey = '';
+              if (greetingFrom.trim()) ensureParticleNameFontLoaded(greetingFrom);
               uploadPaletteUniform();
               updatePageTitle();
               updateControlsUI();
