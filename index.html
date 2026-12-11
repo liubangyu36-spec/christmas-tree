@@ -1636,7 +1636,50 @@
         return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
       }
 
-      // ---------- 74,000-Particle Sculpted 7-Tier Pink & Gold Christmas Tree + Galaxy Floor ----------
+      // ---------- Particle Fir Canopy, Spiral Light Trail & Galaxy Floor ----------
+      const FIR_BOTTOM_Y = -1.12;
+      const FIR_TOP_Y = 2.32;
+      const FIR_HEIGHT = FIR_TOP_Y - FIR_BOTTOM_Y;
+      const FIR_TIERS = 9;
+      const FIR_SPIRAL_TURNS = 3.35;
+
+      function firRadius(h) {
+        return 1.66 * Math.pow(1 - h, 0.89) + 0.050 * Math.sin(h * Math.PI);
+      }
+
+      function firTierFraction(h) {
+        const tier = h * FIR_TIERS;
+        return tier - Math.min(FIR_TIERS - 1, Math.floor(tier));
+      }
+
+      function firTierProfile(fraction) {
+        return 0.66 + 0.40 * Math.pow(1 - fraction, 1.16);
+      }
+
+      function firBranchCount(tier) {
+        return Math.max(4, Math.round(11 - tier * 0.76));
+      }
+
+      function firBranchPhase(tier) {
+        return tier * 2.399963;
+      }
+
+      function firCanopy(h, theta) {
+        const tier = Math.min(FIR_TIERS - 1, Math.floor(h * FIR_TIERS));
+        const fraction = firTierFraction(h);
+        const wave = 0.5 + 0.5 * Math.cos((theta - firBranchPhase(tier)) * firBranchCount(tier));
+        const radius = firRadius(h) * firTierProfile(fraction) * (0.81 + 0.21 * Math.pow(wave, 1.26));
+        return { radius, fraction, wave };
+      }
+
+      function firBranchDroop(h, radiusFraction) {
+        return -(0.048 + 0.27 * Math.pow(1 - h, 0.82)) * Math.pow(radiusFraction, 1.6);
+      }
+
+      function firSpiralRadius(h) {
+        return firRadius(h) * 1.075 + 0.11 * (1 - h) + 0.065;
+      }
+
       const PARTICLE_COUNT = 74000;
       const posTree = new Float32Array(PARTICLE_COUNT * 3);
       const posGalaxy = new Float32Array(PARTICLE_COUNT * 3);
@@ -1678,109 +1721,56 @@
         }
 
         const floorY = -1.86;
-        const treeBottomY = -0.98;
-        const treeTopY = 2.08;
-        const treeSpanY = treeTopY - treeBottomY;
-        const numTiers = 7;
 
-        function macroRadius(h) {
-          const clamped = Math.max(0, Math.min(1, h));
-          return 1.90 * Math.pow(1 - clamped, 0.84) + 0.085 * Math.sin(clamped * Math.PI);
-        }
-
-        function tierBranchCount(tierIdx) {
-          return Math.max(5, Math.round(11 - tierIdx * 0.85));
-        }
-
-        function tierPhase(tierIdx) {
-          return tierIdx * 2.399963;
-        }
-
-        function evaluateCanopy(h, theta) {
-          const clamped = Math.max(0, Math.min(0.9999, h));
-          const tierPos = clamped * numTiers;
-          const tierIdx = Math.min(numTiers - 1, Math.floor(tierPos));
-          const f = tierPos - tierIdx;
-          const baseMacro = macroRadius(clamped);
-          // Lush, full 7-tier evergreen pine umbrella profile
-          const tierFlare = 0.58 + 0.56 * Math.pow(1 - f, 1.38);
-          const branches = tierBranchCount(tierIdx);
-          const phase = tierPhase(tierIdx);
-          const boughWave = 0.5 + 0.5 * Math.cos((theta - phase) * branches);
-          const lobeScale = 0.78 + 0.26 * Math.pow(boughWave, 1.25);
-          const outerR = baseMacro * tierFlare * lobeScale;
-          return { outerR, tierIdx, f, boughWave };
-        }
-
-        // 1A. Lush Sculpted 7-Tier Scalloped Evergreen Pine Canopy (24,500)
-        for (let i = 0; i < 24500; i++) {
-          const u = Math.random();
-          const h = 1 - Math.pow(1 - u, 0.54);
+        // Overlapping tiers with brighter snowlit needles along their lower edges.
+        for (let i = 0; i < 26800; i++) {
+          const h = 1 - Math.pow(1 - Math.random(), 0.58);
           const theta = Math.random() * Math.PI * 2;
-          const { outerR, f, boughWave } = evaluateCanopy(h, theta);
+          const { radius, fraction, wave } = firCanopy(h, theta);
+          const radialPos = 0.21 + 0.79 * Math.pow(Math.random(), 0.53);
+          const r = Math.max(0.015, radius * radialPos + randGauss() * 0.020);
+          const y = FIR_BOTTOM_Y + h * FIR_HEIGHT + firBranchDroop(h, radialPos) + randGauss() * 0.023;
 
-          const radialPos = 0.28 + 0.72 * Math.pow(Math.random(), 0.44);
-          const r = Math.max(0.03, outerR * radialPos + randGauss() * 0.030);
-          const droopY = -0.24 * Math.pow(radialPos, 1.45) * (1 - h * 0.55) * (0.48 + 0.52 * (1 - f));
-          const y = treeBottomY + h * treeSpanY + droopY + randGauss() * 0.026;
-
-          const isFrostedRim = radialPos > 0.84 && f < 0.28 && boughWave > 0.36;
-          const isUnderTierShadow = f > 0.68 || radialPos < 0.50;
-
-          let role, alpha, size;
-          if (isFrostedRim) {
-            role = Math.random() < 0.56 ? 0 : 1;
-            alpha = 0.36 + Math.random() * 0.28;
-            size = 1.35 + Math.random() * 1.15;
-          } else if (isUnderTierShadow) {
-            role = Math.random() < 0.55 ? 8 : 2;
-            alpha = 0.14 + Math.random() * 0.14;
-            size = 1.15 + Math.random() * 0.95;
-          } else if (radialPos > 0.70) {
-            role = Math.random() < 0.74 ? 1 : (Math.random() < 0.90 ? 0 : 2);
-            alpha = 0.26 + Math.random() * 0.24;
-            size = 1.25 + Math.random() * 1.10;
-          } else {
-            role = Math.random() < 0.62 ? 2 : 1;
-            alpha = 0.16 + Math.random() * 0.16;
-            size = 1.18 + Math.random() * 1.00;
+          const frosted = radialPos > 0.79 && fraction < 0.31 && wave > 0.38;
+          const shadow = fraction > 0.67 || radialPos < 0.44;
+          let role = 1;
+          let alpha = 0.24 + Math.random() * 0.20;
+          let size = 1.00 + Math.random() * 0.93;
+          if (frosted) {
+            role = Math.random() < 0.62 ? 0 : 1;
+            alpha += 0.13;
+            size += 0.14;
+          } else if (shadow) {
+            role = Math.random() < 0.65 ? 8 : 2;
+            alpha *= 0.63;
+          } else if (Math.random() < 0.30) {
+            role = 2;
           }
-          if (h > 0.84) alpha *= (1.0 - (h - 0.84) * 1.15);
 
-          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, size, alpha, role, 0, h, 0, 1.1 + Math.random() * 2.2);
+          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, size, alpha, role, 0, h, 0, 1.08 + Math.random() * 2.14);
         }
 
-        // 1B. Radiating Drooping Pine Bough Ribs & Needle Sprigs (9,000)
-        for (let i = 0; i < 9000; i++) {
-          const uTier = Math.pow(Math.random(), 0.76);
-          const tierIdx = Math.min(numTiers - 1, Math.floor(uTier * numTiers));
-          const branches = tierBranchCount(tierIdx);
-          const branchIdx = i % branches;
-          const baseAng = tierPhase(tierIdx) + (branchIdx / branches) * Math.PI * 2;
+        // Needles fan out from drooping boughs and catch the light at their tips.
+        for (let i = 0; i < 13000; i++) {
+          const tier = Math.floor(Math.pow(Math.random(), 0.78) * FIR_TIERS);
+          const branchCount = firBranchCount(tier);
+          const branchAngle = firBranchPhase(tier) + (i % branchCount) * Math.PI * 2 / branchCount;
+          const tierBase = (tier + 0.06) / FIR_TIERS;
+          const tierCrown = Math.min(0.996, (tier + 0.88) / FIR_TIERS);
+          const along = Math.pow(Math.random(), 0.65);
+          const h = tierCrown - along * (tierCrown - tierBase);
+          const r = 0.045 + along * firRadius(tierBase) * 1.03;
+          const fan = (0.056 + 0.16 * Math.sin(along * Math.PI * 0.82)) * (1 - tier * 0.075);
+          const needle = (Math.random() * 2 - 1) * fan;
+          const theta = branchAngle + needle / Math.max(0.16, r) + randGauss() * 0.021;
+          const liftedTips = Math.abs(needle) * (0.23 + along * 0.14);
+          const y = FIR_BOTTOM_Y + h * FIR_HEIGHT + firBranchDroop(tierBase, along) + liftedTips + randGauss() * 0.017;
+          const tip = along > 0.66;
+          const role = tip ? (Math.random() < 0.57 ? 0 : 1) : (Math.random() < 0.75 ? 1 : 2);
+          const alpha = (tip ? 0.32 : 0.17) + Math.random() * 0.24;
+          const size = (tip ? 1.12 : 0.91) + Math.random() * 0.96;
 
-          const hTierBase = (tierIdx + 0.04) / numTiers;
-          const hTierTop = Math.min(0.98, (tierIdx + 0.60) / numTiers);
-          const s = Math.pow(Math.random(), 0.64);
-          const hLocal = hTierTop - s * (hTierTop - hTierBase);
-
-          const maxR = macroRadius(hTierBase) * 1.14 * 1.04;
-          const rCore = 0.10 + s * (maxR - 0.10);
-
-          const fanSpread = (0.14 * Math.sin(s * Math.PI * 0.92) + 0.022) * (1 - tierIdx * 0.08);
-          const sideSign = Math.random() < 0.5 ? -1 : 1;
-          const twigOffset = sideSign * Math.pow(Math.random(), 0.85) * fanSpread;
-          const theta = baseAng + twigOffset / Math.max(0.25, rCore) + randGauss() * 0.024;
-
-          const droop = -0.26 * Math.pow(s, 1.50) * (1 - hTierBase * 0.52) + (s > 0.86 ? (s - 0.86) * 0.16 : 0);
-          const y = treeBottomY + hLocal * treeSpanY + droop + randGauss() * 0.022;
-          const r = rCore + Math.abs(twigOffset) * 0.24 + randGauss() * 0.020;
-
-          const isTip = s > 0.72;
-          const role = isTip ? (Math.random() < 0.60 ? 0 : 1) : (Math.random() < 0.72 ? 1 : 2);
-          const alpha = isTip ? (0.34 + Math.random() * 0.26) : (0.20 + Math.random() * 0.20);
-          const size = isTip ? (1.30 + Math.random() * 1.05) : (1.18 + Math.random() * 0.95);
-
-          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, size, alpha, role, 0, hLocal, 0, 1.2 + Math.random() * 2.2);
+          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, size, alpha, role, 0, h, 0, 1.2 + Math.random() * 2.1);
         }
 
         // 2. Grounded Tapered Glowing Tree Trunk & Flared Root Base (2,000)
@@ -1805,41 +1795,27 @@
           pushParticle(Math.cos(theta) * r, y + randGauss() * 0.015, Math.sin(theta) * r, 1.25 + Math.random() * 1.00, alpha, role, 0, 0.02, 0, 0.9 + Math.random() * 1.6);
         }
 
-        // 3. Champagne-Gold & Pearl Spiral Swag Garland (9,500)
-        const garlandTurns = 4.45;
-        for (let i = 0; i < 9500; i++) {
-          const u = Math.random();
-          const h = 0.03 + (1 - Math.pow(1 - u, 0.58)) * 0.91;
-          const thetaBase = h * garlandTurns * Math.PI * 2;
-          const theta = thetaBase + randGauss() * 0.040;
-
-          const { outerR, tierIdx, f } = evaluateCanopy(h, theta);
-          const branches = tierBranchCount(tierIdx);
-          const phase = tierPhase(tierIdx);
-          const swag = -0.062 * Math.pow(Math.abs(Math.sin(((theta - phase) * branches) * 0.5)), 1.4) * (1 - h * 0.5);
-          const droopY = -0.22 * (1 - h * 0.55) * (0.48 + 0.52 * (1 - f));
-
-          const bandThick = 0.042 * (1 - 0.36 * h);
-          const r = outerR + 0.065 + randGauss() * bandThick;
-          const y = treeBottomY + h * treeSpanY + droopY + swag + randGauss() * bandThick;
-
-          const p = Math.random();
-          const role = p < 0.84 ? 3 : (p < 0.95 ? 0 : 6);
-          let alpha = 0.30 + Math.random() * 0.28;
-          if (h > 0.80) alpha *= (1.0 - (h - 0.80) * 1.15);
-
-          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, 1.20 + Math.random() * 1.10, alpha, role, p > 0.94 ? 1 : 0, h, 0, 1.5 + Math.random() * 2.6);
+        // A thread of particles wraps the whole tree along a smooth helix.
+        for (let i = 0; i < 3200; i++) {
+          const progress = (i + Math.random()) / 3200;
+          const h = 0.025 + (1 - Math.pow(1 - progress, 0.74)) * 0.93;
+          const theta = h * FIR_SPIRAL_TURNS * Math.PI * 2 + 0.45;
+          const r = firSpiralRadius(h) + randGauss() * 0.008;
+          const y = FIR_BOTTOM_Y + h * FIR_HEIGHT - 0.11 * (1 - h) + randGauss() * 0.010;
+          const glint = i % 92 === 0;
+          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, glint ? 1.65 : 0.75 + Math.random() * 0.48,
+            glint ? 0.51 : 0.20 + Math.random() * 0.13, glint ? 6 : 3, glint ? 1 : 0, h, 0, 0.55 + Math.random() * 0.72);
         }
 
-        // 4. Signature Golden Apex Teardrop Curl (900)
+        // Fine needles taper into the star at the crown.
         for (let i = 0; i < 900; i++) {
-          const s = Math.random();
-          const strand = i % 2;
-          const y = treeTopY - 0.06 + s * 0.45;
-          const loopEnvelope = Math.sin(s * Math.PI) * 0.15 * (1 - 0.25 * s);
-          const theta = s * Math.PI * 2.2 + strand * Math.PI + randGauss() * 0.05;
-          const r = loopEnvelope + Math.abs(randGauss()) * 0.016;
-          pushParticle(Math.cos(theta) * r, y + randGauss() * 0.014, Math.sin(theta) * r, 1.35 + Math.random() * 1.10, 0.34 + Math.random() * 0.26, 3, i % 12 === 0 ? 1 : 0, 0.96 + s * 0.04, 1, 2.0 + Math.random() * 2.8);
+          const t = Math.pow(Math.random(), 1.45);
+          const theta = Math.random() * Math.PI * 2;
+          const r = (0.098 * (1 - t) + 0.009) * Math.sqrt(Math.random());
+          const y = FIR_TOP_Y - 0.23 + t * 0.38 + randGauss() * 0.012;
+          const role = i % 6 === 0 ? 3 : 0;
+          pushParticle(Math.cos(theta) * r, y, Math.sin(theta) * r, 0.86 + Math.random() * 0.78,
+            0.17 + Math.random() * 0.24, role, 0, 0.93 + t * 0.07, 1, 1.5 + Math.random() * 2);
         }
 
         // 5. 64 Luminous Hanging Christmas Ornament Baubles (1,152)
@@ -1849,11 +1825,10 @@
           const frac = (b + 0.5) / baubleCount;
           const h = 0.04 + (1 - Math.pow(1 - frac, 0.58)) * 0.82;
           const theta = b * 2.399963 + (Math.random() - 0.5) * 0.22;
-          const { outerR, f } = evaluateCanopy(h, theta);
-          const droopY = -0.23 * (1 - h * 0.58) * (0.50 + 0.50 * (1 - f));
-          const cx = Math.cos(theta) * (outerR * 0.98);
-          const cy = treeBottomY + h * treeSpanY + droopY - 0.055;
-          const cz = Math.sin(theta) * (outerR * 0.98);
+          const { radius } = firCanopy(h, theta);
+          const cx = Math.cos(theta) * radius * 0.98;
+          const cy = FIR_BOTTOM_Y + h * FIR_HEIGHT + firBranchDroop(h, 0.90) - 0.055;
+          const cz = Math.sin(theta) * radius * 0.98;
 
           const baubleRole = b % 3 === 0 ? 3 : (b % 3 === 1 ? 0 : 1);
           const baubleR = 0.068 * (1 - h * 0.24);
@@ -1876,10 +1851,9 @@
           const u = Math.random();
           const h = 0.03 + (1 - Math.pow(1 - u, 0.58)) * 0.91;
           const theta = Math.random() * Math.PI * 2;
-          const { outerR, f } = evaluateCanopy(h, theta);
-          const droopY = -0.22 * (1 - h * 0.58) * (0.50 + 0.50 * (1 - f));
-          const r = outerR * (0.76 + 0.28 * Math.random());
-          const y = treeBottomY + h * treeSpanY + droopY + randGauss() * 0.05;
+          const radialPos = 0.76 + 0.28 * Math.random();
+          const r = firCanopy(h, theta).radius * radialPos;
+          const y = FIR_BOTTOM_Y + h * FIR_HEIGHT + firBranchDroop(h, radialPos) + randGauss() * 0.037;
 
           const isHeroGlint = i < 48;
           const role = isHeroGlint ? (i % 2 === 0 ? 3 : 6) : (Math.random() < 0.48 ? 6 : (Math.random() < 0.78 ? 3 : 0));
@@ -4056,14 +4030,10 @@
 
       function getPhotoWorldPos(idx, total, elapsed) {
         const frac = total > 1 ? idx / (total - 1) : 0.45;
-        const h = 0.16 + frac * 0.60; // evenly distributed along mid/lower sculpted tiers
-        const theta = idx * 2.399963 + 0.55; // golden angle 3D wrap around all sides of the tree
-        const macroR = 1.90 * Math.pow(1 - h, 0.84) + 0.085 * Math.sin(h * Math.PI);
-        const tierVal = h * 7;
-        const f = tierVal - Math.min(6, Math.floor(tierVal));
-        const tierFlare = 1.0 + 0.24 * Math.pow(1 - f, 1.45) - 0.14 * Math.pow(f, 1.8);
-        const r = macroR * tierFlare * 1.07 + 0.14;
-        const wy = -0.98 + h * (2.08 - (-0.98)) - 0.06;
+        const h = 0.16 + frac * 0.60;
+        const theta = idx * 2.399963 + 0.55;
+        const r = firCanopy(h, theta).radius + 0.14;
+        const wy = FIR_BOTTOM_Y + h * FIR_HEIGHT + firBranchDroop(h, 0.82) - 0.06;
         let wx = Math.cos(theta) * r;
         let wz = Math.sin(theta) * r;
 
@@ -7317,42 +7287,34 @@
         drawMiniPerson(7, floorY - 23, 4.7, -2.0, true);
         ctx.restore();
 
-        // 7 Scalloped Pine Foliage Tiers (~760 layered glowing stardust particles)
-        for (let i = 0; i < 760; i++) {
-          const h = 1 - Math.sqrt(rnd()); // denser gracefully across broader lower tiers
-          const tierVal = h * 7;
-          const tierIdx = Math.min(6, Math.floor(tierVal));
-          const f = tierVal - tierIdx;
-          const tierFlare = 1.0 + 0.24 * Math.pow(1 - f, 1.45) - 0.14 * Math.pow(f, 1.8);
-          const macroW = 148 * Math.pow(1 - h, 0.84) + 5;
-          const maxX = macroW * tierFlare;
+        // The poster uses the same tapered tiers as the live canopy.
+        for (let i = 0; i < 1000; i++) {
+          const h = 1 - Math.sqrt(rnd());
+          const maxX = 83 * firRadius(h) * firTierProfile(firTierFraction(h));
           const side = rnd() * 2 - 1;
           // Slightly denser toward frosted outer branch tips
           const shapedSide = Math.sign(side) * Math.pow(Math.abs(side), 0.82);
-          const droop = Math.abs(shapedSide) * (16 * (1 - h * 0.55));
+          const droop = -firBranchDroop(h, Math.abs(shapedSide)) * treeH / FIR_HEIGHT;
           const px = treeCx + shapedSide * maxX;
           const py = treeBaseY - h * treeH + droop + (rnd() - 0.5) * 8;
           const edgeRatio = Math.abs(shapedSide);
           const col = edgeRatio > 0.78 ? pal.colors[0] : (edgeRatio > 0.42 ? pal.colors[1] : pal.colors[2]);
           const alpha = (edgeRatio > 0.75 ? 0.52 : 0.34) + rnd() * 0.36;
-          const rad = (edgeRatio > 0.78 ? 1.55 : 1.25) + rnd() * 1.45;
+          const rad = (edgeRatio > 0.78 ? 1.02 : 0.87) + rnd() * 1.15;
           ctx.fillStyle = rgbStr(col, Math.min(0.95, alpha));
           ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Draped 4.5-turn Champagne-Gold Spiral Swag Garland wrapping the tree
-        for (let i = 0; i < 240; i++) {
-          const t = i / 239;
-          const h = 0.04 + t * 0.90;
-          const ang = t * 4.5 * Math.PI * 2;
-          if (Math.sin(ang) < -0.25) continue; // front-facing draped garland sweep
-          const macroW = (148 * Math.pow(1 - h, 0.84) + 7) * 1.06;
-          const px = treeCx + Math.cos(ang) * macroW;
-          const sag = Math.abs(Math.sin(ang * 2)) * 7;
-          const py = treeBaseY - h * treeH + sag + (rnd() - 0.5) * 4;
-          const frontGlow = 0.55 + 0.45 * Math.max(0, Math.sin(ang));
-          ctx.fillStyle = rgbStr(i % 4 === 0 ? pal.colors[6] : pal.colors[3], 0.72 * frontGlow);
-          ctx.beginPath(); ctx.arc(px, py, 1.5 + rnd() * 1.4, 0, Math.PI * 2); ctx.fill();
+        // A fine spiral across the portrait rather than a wide band of light.
+        for (let i = 0; i < 430; i++) {
+          const h = 0.025 + 0.93 * i / 429;
+          const theta = h * FIR_SPIRAL_TURNS * Math.PI * 2 + 0.45;
+          const depth = Math.sin(theta);
+          const radius = firSpiralRadius(h);
+          const px = treeCx + Math.cos(theta) * radius * 83;
+          const py = treeBaseY - h * treeH + (radius * depth * 0.15 + 0.11 * (1 - h)) * treeH / FIR_HEIGHT;
+          ctx.fillStyle = rgbStr(i % 17 === 0 ? pal.colors[6] : pal.colors[3], depth > 0 ? 0.62 : 0.24);
+          ctx.beginPath(); ctx.arc(px, py, i % 17 === 0 ? 1.22 : 0.79, 0, Math.PI * 2); ctx.fill();
         }
 
         // Glowing Christmas Ornament Baubles tucked along tier tips
