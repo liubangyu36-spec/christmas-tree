@@ -775,31 +775,6 @@
       line-height: 1.45;
     }
     #reply-ticket-signature { text-align: right; font-size: 13px; }
-    #reply-form { margin-top: 12px; }
-    #reply-form label, #reply-link-area label {
-      display: block;
-      margin: 9px 0 5px;
-      font-size: 13px;
-    }
-    #reply-form input, #reply-form textarea, #reply-link {
-      display: block;
-      width: 100%;
-      min-height: 42px;
-      padding: 9px;
-      border: 1px solid rgba(255, 214, 236, 0.32);
-      border-radius: 10px;
-      background: #110b16;
-      color: #fff5fb;
-      font: inherit;
-      font-size: 16px;
-    }
-    #reply-form textarea { min-height: 70px; resize: vertical; }
-    #reply-submit { width: 100%; min-height: 44px; margin-top: 12px; }
-    #reply-copy-status {
-      margin: 8px 0 0;
-      color: #f8dcbc;
-      font-size: 12px;
-    }
 
     #toast {
       position: fixed;
@@ -1179,7 +1154,7 @@
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
     <button id="santa-photo-gift" type="button" aria-label="拆开圣诞老人的礼物" aria-haspopup="dialog" aria-controls="photo-lightbox" hidden></button>
     <button id="sleigh-ticket" type="button" aria-haspopup="dialog" aria-controls="reply-dialog" hidden>
-      雪夜车票<time></time>
+      祝福语<time></time>
     </button>
     <button id="snow-seat-action" type="button" class="pill-btn" aria-haspopup="dialog" hidden>一起看雪</button>
     <span id="snow-people-status" class="snow-people-status" role="status"></span>
@@ -1390,25 +1365,13 @@
   <div id="reply-dialog" role="dialog" aria-modal="true" aria-labelledby="reply-title" hidden>
     <div class="share-dialog">
       <div class="share-header">
-        <h2 id="reply-title" class="share-title">圣诞回礼卡</h2>
-        <button id="btn-reply-close" type="button" class="share-close" aria-label="关闭回礼卡">&times;</button>
+        <h2 id="reply-title" class="share-title">圣诞祝福</h2>
+        <button id="btn-reply-close" type="button" class="share-close" aria-label="关闭祝福语">&times;</button>
       </div>
       <div class="reply-ticket-paper">
         <time id="reply-ticket-date"></time>
         <p id="reply-ticket-message" hidden></p>
         <p id="reply-ticket-signature" hidden></p>
-      </div>
-      <form id="reply-form">
-        <label for="reply-message">写一句回礼</label>
-        <textarea id="reply-message" rows="2" maxlength="80" required></textarea>
-        <label for="reply-signature">署名（可选）</label>
-        <input id="reply-signature" type="text" maxlength="12" autocomplete="off" />
-        <button id="reply-submit" type="submit" class="pill-btn primary">复制回礼链接</button>
-      </form>
-      <div id="reply-link-area" hidden>
-        <label for="reply-link">回礼链接</label>
-        <input id="reply-link" type="url" readonly />
-        <p id="reply-copy-status" role="status"></p>
       </div>
     </div>
   </div>
@@ -4918,6 +4881,10 @@
 
       sleighTicketBtn.addEventListener('click', () => {
         if (!sleighTicket) return;
+        if (sharedPhotoState === 'loading') {
+          showToast('祝福语正在加载…');
+          return;
+        }
         const { date } = sleighTicket;
         sleighTicket = null;
         sleighTicketBtn.hidden = true;
@@ -7606,14 +7573,8 @@
       const replyDialog = document.getElementById('reply-dialog');
       const replyClose = document.getElementById('btn-reply-close');
       const replyDate = document.getElementById('reply-ticket-date');
-      const replyForm = document.getElementById('reply-form');
-      const replyMessage = document.getElementById('reply-message');
-      const replySignature = document.getElementById('reply-signature');
       const replyCardMessage = document.getElementById('reply-ticket-message');
       const replyCardSignature = document.getElementById('reply-ticket-signature');
-      const replyLinkArea = document.getElementById('reply-link-area');
-      const replyLinkInput = document.getElementById('reply-link');
-      const replyCopyStatus = document.getElementById('reply-copy-status');
 
       function paintReplyCard(date, message, signature) {
         replyDate.dateTime = date;
@@ -7625,14 +7586,8 @@
       }
 
       function openReplyCard(date, received = null) {
-        paintReplyCard(date, received?.message || '', received?.signature || '');
-        replyMessage.value = '';
-        replyMessage.setCustomValidity('');
-        replySignature.value = '';
-        replyLinkInput.value = '';
-        replyCopyStatus.textContent = '';
-        replyLinkArea.hidden = true;
-        replyForm.hidden = Boolean(received);
+        paintReplyCard(date, received?.message || greetingText.trim() || 'Merry Christmas',
+          received ? received.signature : greetingFrom.trim());
         replyDialog.hidden = false;
         replyClose.focus();
       }
@@ -7666,42 +7621,6 @@
           event.preventDefault();
           (event.shiftKey ? focusable.at(-1) : focusable[0]).focus();
         }
-      });
-      replyForm.addEventListener('input', () => {
-        replyMessage.setCustomValidity('');
-        replyLinkArea.hidden = true;
-      });
-      replyForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const message = replyMessage.value.trim();
-        if (!message) {
-          replyMessage.setCustomValidity('请写一句回礼');
-          replyMessage.reportValidity();
-          return;
-        }
-        const date = replyDate.dateTime;
-        const signature = replySignature.value.trim();
-        paintReplyCard(date, message, signature);
-        const url = new URL(PUBLIC_TREE_URL);
-        const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify([date, message, signature])));
-        url.hash = `reply=${payload}`;
-        replyLinkInput.value = url.href;
-        replyLinkArea.hidden = false;
-        let copied = false;
-        try {
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(url.href);
-            copied = true;
-          }
-        } catch (_) {}
-        if (!copied) {
-          replyLinkInput.focus();
-          replyLinkInput.select();
-          try {
-            copied = document.execCommand('copy');
-          } catch (_) {}
-        }
-        replyCopyStatus.textContent = copied ? '已复制，可以把链接发给朋友。' : '长按上方链接复制，再发给朋友。';
       });
       window.addEventListener('hashchange', openLinkedReplyCard);
       let posterImageUrl = '';
@@ -8163,8 +8082,6 @@
         clone.querySelector('#reply-dialog').hidden = true;
         clone.querySelector('#reply-ticket-message').textContent = '';
         clone.querySelector('#reply-ticket-signature').textContent = '';
-        clone.querySelector('#reply-copy-status').textContent = '';
-        clone.querySelector('#reply-link').value = '';
         clone.querySelector('#lightbox-frost').hidden = true;
         clone.querySelector('#frost-actions').hidden = true;
         clone.querySelector('#snow-seat-action').hidden = true;
