@@ -1861,6 +1861,7 @@
           uniform vec2 uPan;
           uniform vec2 uNameScale;
           uniform float uNameBlend;
+          uniform float uNameDensity;
           uniform float uSizeBoost;
           uniform float uBrightBoost;
           uniform vec3 uPalette[9];
@@ -1988,10 +1989,12 @@
             vShape = shape;
             if (isNameParticle) {
               float ink = fract(phase * 7.31);
-              float brushPoint = ink < 0.24 ? (0.82 + 0.18 * tw) : 0.0;
-              vAlpha = mix(vAlpha, vAlpha * brushPoint, uNameBlend);
-              vColor = mix(vColor, mix(vColor, uPalette[7], 0.36), uNameBlend);
-              gl_PointSize = mix(gl_PointSize, (1.50 + tw * 0.70) * uDpr, uNameBlend);
+              float grain = fract(phase * 3.67);
+              float brushPoint = ink < uNameDensity ? mix(0.58, 1.0, grain) : 0.0;
+              float glint = pow(grain, 5.0);
+              vAlpha = mix(vAlpha, brushPoint * (0.63 + 0.37 * tw), uNameBlend);
+              vColor = mix(vColor, mix(vColor, uPalette[7], 0.31 + 0.55 * glint), uNameBlend);
+              gl_PointSize = mix(gl_PointSize, (1.46 + grain * 0.44 + 2.2 * glint) * uDpr, uNameBlend);
               if (brushPoint == 0.0 && uNameBlend >= 0.999) {
                 gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
                 gl_PointSize = 0.0;
@@ -2069,6 +2072,7 @@
           uMorph: gl.getUniformLocation(prog, 'uMorph'),
           uNameScale: gl.getUniformLocation(prog, 'uNameScale'),
           uNameBlend: gl.getUniformLocation(prog, 'uNameBlend'),
+          uNameDensity: gl.getUniformLocation(prog, 'uNameDensity'),
           uRevealH: gl.getUniformLocation(prog, 'uRevealH'),
           uFloorReveal: gl.getUniformLocation(prog, 'uFloorReveal'),
           uRotY: gl.getUniformLocation(prog, 'uRotY'),
@@ -2997,8 +3001,11 @@
         const coordinates = new Float32Array(PARTICLE_COUNT * 2);
         for (let i = 0; i < PARTICLE_COUNT; i++) {
           const pixel = ink[(Math.imul(i + 1, 2654435761) >>> 0) % ink.length];
-          coordinates[i * 2] = ((pixel % boxW + 0.5) / boxW) * 2 - 1;
-          coordinates[i * 2 + 1] = 1 - ((Math.floor(pixel / boxW) + 0.5) / boxH) * 2;
+          const phase = aMeta[i * 4 + 2];
+          const driftX = ((phase * 13.17) % 1 - 0.5) * 0.024;
+          const driftY = ((phase * 21.89) % 1 - 0.5) * 0.036;
+          coordinates[i * 2] = ((pixel % boxW + 0.5) / boxW) * 2 - 1 + driftX;
+          coordinates[i * 2 + 1] = 1 - ((Math.floor(pixel / boxW) + 0.5) / boxH) * 2 + driftY;
         }
         nameMorphTarget = { cloud, coordinates };
         if (glState && !gl.isContextLost()) {
@@ -3177,7 +3184,7 @@
         drawParticleName(ctx, palette, dt, elapsed, { gx, cy, fontSize, measured, scale, isPortrait }, revealProg, burstGlow);
       }
 
-      function renderFallback2D(elapsed, palette, nameBlend, nameScaleX, nameScaleY) {
+      function renderFallback2D(elapsed, palette, nameBlend, nameScaleX, nameScaleY, nameDensity) {
         const bg = palette.bg;
         fxCtx.fillStyle = `rgb(${Math.round(bg[0] * 255)}, ${Math.round(bg[1] * 255)}, ${Math.round(bg[2] * 255)})`;
         fxCtx.fillRect(0, 0, width, height);
@@ -3208,8 +3215,12 @@
             const coordinates = nameMorphTarget.coordinates;
             x += ((1 + coordinates[i * 2] * nameScaleX) * width * 0.5 - x) * nameBlend;
             y += ((0.96 - coordinates[i * 2 + 1] * nameScaleY) * height * 0.5 - y) * nameBlend;
-            radius += (1.05 - radius) * nameBlend;
-            rAlpha *= 1 - nameBlend * 0.23;
+            const phase = aMeta[i4 + 2];
+            const grain = (phase * 3.67) % 1;
+            const brushPoint = (phase * 7.31) % 1 < nameDensity * 4.8 ? 0.70 + 0.55 * grain : 0;
+            radius += (0.73 + grain * 0.22 + 1.10 * Math.pow(grain, 5) - radius) * nameBlend;
+            rAlpha *= 1 + (brushPoint - 1) * nameBlend;
+            if (rAlpha < 0.015) continue;
           } else {
             rAlpha *= 1 - nameBlend * 0.85;
           }
@@ -7754,6 +7765,7 @@
         const nameScaleY = nameMorphTarget && morphProgress > 0 ? Math.min(0.36, nameWidth / (height * nameAspect)) : 0;
         const nameScaleX = nameScaleY * height * nameAspect / width;
         const nameBlend = nameScaleY > 0 ? smoothstepJS(0.22, 0.92, morphProgress) : 0;
+        const nameDensity = 0.068 + 0.054 * clamp01((width - 390) / 690);
 
         let starWishBoost = 0;
         if (wishWaveProgress >= 0) {
@@ -7777,6 +7789,7 @@
           gl.uniform1f(glState.uMorph, morphProgress);
           gl.uniform2f(glState.uNameScale, nameScaleX, nameScaleY);
           gl.uniform1f(glState.uNameBlend, nameBlend);
+          gl.uniform1f(glState.uNameDensity, nameDensity);
           gl.uniform1f(glState.uRevealH, curRevealH);
           gl.uniform1f(glState.uFloorReveal, curFloorReveal);
           gl.uniform1f(glState.uRotY, rotY);
@@ -7804,7 +7817,7 @@
           gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
           fxCtx.clearRect(0, 0, width, height);
         } else {
-          renderFallback2D(elapsed, palette, nameBlend, nameScaleX, nameScaleY);
+          renderFallback2D(elapsed, palette, nameBlend, nameScaleX, nameScaleY, nameDensity);
         }
 
         drawNightSkyAndMeteors(fxCtx, dt, elapsed, palette);
