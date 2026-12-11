@@ -2635,9 +2635,6 @@
         santaWindWisps.length = 0;
         santaTrailSparks.length = 0;
         santaCycleElapsed = 0;
-        sleighTicket = null;
-        sleighTicketBtn.hidden = true;
-        lastTicketPass = -1;
         clearSantaPhotoGift();
         hasClickedStar = false;
         hintOpacity = 1;
@@ -4810,7 +4807,7 @@
       const sleighTicketBtn = document.getElementById('sleigh-ticket');
       const sleighTicketTime = sleighTicketBtn.querySelector('time');
       let sleighTicket = null;
-      let lastTicketPass = -1;
+      let sleighTicketDropped = false;
       const santaPhotoGiftBtn = document.getElementById('santa-photo-gift');
       let santaPhotoGift = null;
       let autoPhotoGiftDropped = false;
@@ -4890,7 +4887,7 @@
       }
 
       function dropSleighTicket(x, y) {
-        if (sleighTicket || !replyDialog.hidden) return;
+        if (sleighTicketDropped || !replyDialog.hidden) return;
         const date = localTicketDate();
         sleighTicket = {
           fromX: clamp01(x / width), fromY: clamp01(y / height),
@@ -4899,7 +4896,7 @@
         };
         sleighTicketTime.dateTime = date;
         sleighTicketTime.textContent = date.replace(/-/g, '.');
-        lastTicketPass = santaPassCount;
+        sleighTicketDropped = true;
       }
 
       function updateSleighTicket(dt) {
@@ -5205,7 +5202,7 @@
 
         // Record smooth trajectory points for the glowing flight-streak ribbons behind sleigh
         const sleighBobCur = Math.sin(elapsed * 3.6) * 1.4;
-        if (santaPassCount % 2 === 0 && lastTicketPass !== santaPassCount && p >= 0.39 && p <= 0.69 && vis > 0.65) {
+        if (!sleighTicketDropped && p >= 0.39 && p <= 0.69 && vis > 0.65) {
           const ticketOrigin = toScreen(-70, 8);
           if (ticketOrigin.x > 25 && ticketOrigin.x < width - 25) dropSleighTicket(ticketOrigin.x, ticketOrigin.y);
         }
@@ -5439,7 +5436,7 @@
         const oy = santaHitRect ? santaHitRect.sackY : clickY;
         const sc = santaHitRect ? santaHitRect.scale : 1.0;
         const dir = santaHitRect ? santaHitRect.dir : 1;
-        if (lastTicketPass !== santaPassCount) dropSleighTicket(ox, oy);
+        dropSleighTicket(ox, oy);
 
         // Festive golden starburst right out of Santa's gift sack
         const burstColors = ['#fff5cc', '#ffd166', '#ff8ec7', '#7ce7ff', '#ffffff'];
