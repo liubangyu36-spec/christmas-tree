@@ -536,6 +536,38 @@
       align-items: center;
       justify-content: center;
     }
+    .lightbox-photo {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    #lightbox-frost {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      transition: opacity 0.78s ease-in;
+    }
+    #lightbox-frost.melting { opacity: 0; pointer-events: none; }
+    #frost-actions {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #693d55;
+      font-size: 12px;
+    }
+    #frost-actions button { min-height: 44px; white-space: nowrap; }
+    #lightbox-frost[hidden], #frost-actions[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #lightbox-frost { transition: none; }
+    }
     #lightbox-img {
       display: block;
       max-width: 100%;
@@ -588,6 +620,104 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    #sleigh-ticket {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 16;
+      width: 100px;
+      min-height: 52px;
+      padding: 6px 11px;
+      border: 1px solid #e8ba79;
+      border-radius: 9px;
+      background: linear-gradient(150deg, #ffefcd, #edc1ca);
+      color: #572c3d;
+      box-shadow: 0 1px 16px rgba(255, 198, 136, 0.38);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.24;
+      cursor: pointer;
+    }
+    #sleigh-ticket::before, #sleigh-ticket::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1b0b1a;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    #sleigh-ticket::before { left: -5px; }
+    #sleigh-ticket::after { right: -5px; }
+    #sleigh-ticket time {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    #reply-dialog[hidden], #sleigh-ticket[hidden] { display: none; }
+    #reply-dialog {
+      position: fixed;
+      inset: 0;
+      z-index: 52;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background: rgba(5, 2, 10, 0.78);
+    }
+    #reply-dialog .share-dialog {
+      width: min(378px, 100%);
+      max-height: min(100%, 620px);
+    }
+    #reply-dialog .share-header { margin-bottom: 10px; }
+    .reply-ticket-paper {
+      border: 1px solid rgba(255, 223, 175, 0.48);
+      border-radius: 14px;
+      padding: 13px 15px;
+      background: #f8e7d7;
+      color: #452437;
+    }
+    #reply-ticket-date {
+      display: block;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    #reply-ticket-message, #reply-ticket-signature {
+      margin: 10px 0 0;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    #reply-ticket-signature { text-align: right; font-size: 13px; }
+    #reply-form { margin-top: 12px; }
+    #reply-form label, #reply-link-area label {
+      display: block;
+      margin: 9px 0 5px;
+      font-size: 13px;
+    }
+    #reply-form input, #reply-form textarea, #reply-link {
+      display: block;
+      width: 100%;
+      min-height: 42px;
+      padding: 9px;
+      border: 1px solid rgba(255, 214, 236, 0.32);
+      border-radius: 10px;
+      background: #110b16;
+      color: #fff5fb;
+      font: inherit;
+      font-size: 16px;
+    }
+    #reply-form textarea { min-height: 70px; resize: vertical; }
+    #reply-submit { width: 100%; min-height: 44px; margin-top: 12px; }
+    #reply-copy-status {
+      margin: 8px 0 0;
+      color: #f8dcbc;
+      font-size: 12px;
     }
 
     #toast {
@@ -966,6 +1096,9 @@
     <canvas id="fx-canvas"></canvas>
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
+    <button id="sleigh-ticket" type="button" aria-haspopup="dialog" aria-controls="reply-dialog" hidden>
+      雪夜车票<time></time>
+    </button>
     <button id="snow-seat-action" type="button" class="pill-btn" aria-haspopup="dialog" hidden>一起看雪</button>
     <span id="snow-people-status" class="snow-people-status" role="status"></span>
     <div id="firework-photo-status" hidden>
@@ -1112,7 +1245,14 @@
       <button id="btn-lb-close" type="button" class="lb-close-btn" aria-label="关闭">&times;</button>
       <div id="lightbox-badge">圣诞铃铛礼物 1 / 6</div>
       <div class="lightbox-img-box">
-        <img id="lightbox-img" alt="圣诞树礼物照片" />
+        <div class="lightbox-photo">
+          <img id="lightbox-img" alt="圣诞树礼物照片" draggable="false" />
+          <canvas id="lightbox-frost" aria-hidden="true" hidden></canvas>
+        </div>
+      </div>
+      <div id="frost-actions" hidden>
+        <span id="frost-hint" role="status">擦开一角，剩下的霜会慢慢融掉</span>
+        <button id="btn-frost-reveal" type="button" class="lb-nav-btn">直接查看</button>
       </div>
       <div id="lightbox-caption"></div>
       <div class="lightbox-footer">
@@ -1157,6 +1297,32 @@
       <input id="snow-seat-name" name="nickname" maxlength="6" required autocomplete="off" />
       <button type="submit" name="seat-submit" class="pill-btn primary snow-seat-submit">坐下来</button>
     </form>
+  </div>
+
+  <div id="reply-dialog" role="dialog" aria-modal="true" aria-labelledby="reply-title" hidden>
+    <div class="share-dialog">
+      <div class="share-header">
+        <h2 id="reply-title" class="share-title">圣诞回礼卡</h2>
+        <button id="btn-reply-close" type="button" class="share-close" aria-label="关闭回礼卡">&times;</button>
+      </div>
+      <div class="reply-ticket-paper">
+        <time id="reply-ticket-date"></time>
+        <p id="reply-ticket-message" hidden></p>
+        <p id="reply-ticket-signature" hidden></p>
+      </div>
+      <form id="reply-form">
+        <label for="reply-message">写一句回礼</label>
+        <textarea id="reply-message" rows="2" maxlength="80" required></textarea>
+        <label for="reply-signature">署名（可选）</label>
+        <input id="reply-signature" type="text" maxlength="12" autocomplete="off" />
+        <button id="reply-submit" type="submit" class="pill-btn primary">复制回礼链接</button>
+      </form>
+      <div id="reply-link-area" hidden>
+        <label for="reply-link">回礼链接</label>
+        <input id="reply-link" type="url" readonly />
+        <p id="reply-copy-status" role="status"></p>
+      </div>
+    </div>
   </div>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -2380,6 +2546,9 @@
         santaWindWisps.length = 0;
         santaTrailSparks.length = 0;
         santaCycleElapsed = 0;
+        sleighTicket = null;
+        sleighTicketBtn.hidden = true;
+        lastTicketPass = -1;
         hasClickedStar = false;
         hintOpacity = 1;
         giftSparks.length = 0;
@@ -4383,12 +4552,12 @@
         }
       }
 
-      function openGiftPhoto(idx, screenX, screenY) {
+      function openGiftPhoto(idx, screenX, screenY, frosted) {
         if (idx < 0 || idx >= treePhotos.length) return;
         unwrapGiftId = treePhotos[idx].id;
         unwrapGiftTime = performance.now();
         spawnGiftOrnamentBurst(screenX, screenY);
-        openPhotoLightbox(idx);
+        openPhotoLightbox(idx, frosted);
       }
 
       function findPhotoAtPoint(x, y) {
@@ -4396,7 +4565,7 @@
         for (let i = fwPhotoHitRects.length - 1; i >= 0; i--) {
           const hr = fwPhotoHitRects[i];
           if (Math.abs(x - hr.cx) <= hr.rx && Math.abs(y - hr.cy) <= hr.ry) {
-            return hr;
+            return { ...hr, floating: true };
           }
         }
         for (let i = photoHitRects.length - 1; i >= 0; i--) {
@@ -4536,6 +4705,55 @@
       const SANTA_PAUSE_DURATION = 5.5;
       let santaDirection = 1; // 1 = left-to-right, -1 = right-to-left
       let santaPassCount = 0;
+      const sleighTicketBtn = document.getElementById('sleigh-ticket');
+      const sleighTicketTime = sleighTicketBtn.querySelector('time');
+      let sleighTicket = null;
+      let lastTicketPass = -1;
+
+      function localTicketDate() {
+        const today = new Date();
+        const pad = (part) => String(part).padStart(2, '0');
+        return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      }
+
+      function dropSleighTicket(x, y) {
+        if (sleighTicket || !replyDialog.hidden) return;
+        const date = localTicketDate();
+        sleighTicket = {
+          fromX: clamp01(x / width), fromY: clamp01(y / height),
+          toX: x < width * 0.52 ? 0.73 : 0.27,
+          age: 0, date
+        };
+        sleighTicketTime.dateTime = date;
+        sleighTicketTime.textContent = date.replace(/-/g, '.');
+        lastTicketPass = santaPassCount;
+      }
+
+      function updateSleighTicket(dt) {
+        if (!sleighTicket) return;
+        const ticket = sleighTicket;
+        ticket.age += dt;
+        const p = replyReducedMotion.matches ? 1 : clamp01(ticket.age / 1.65);
+        const settle = smoothstepJS(0, 1, p);
+        const x = width * (ticket.fromX + (ticket.toX - ticket.fromX) * settle);
+        const y = height * (ticket.fromY + (0.72 - ticket.fromY) * (0.38 * p + 0.62 * p * p));
+        const sway = Math.sin(p * Math.PI * 5) * (1 - p);
+        const dropX = Math.max(58, Math.min(width - 58, x + sway * 18));
+        const dockY = toolsVisible ? dock.getBoundingClientRect().top - 30 : height - 50;
+        const dropY = Math.max(115, Math.min(dockY, y));
+        const transform = `translate(${dropX.toFixed(1)}px, ${dropY.toFixed(1)}px) translate(-50%, -50%) rotate(${(sway * 14).toFixed(1)}deg)`;
+        if (sleighTicketBtn.style.transform !== transform) sleighTicketBtn.style.transform = transform;
+        sleighTicketBtn.hidden = false;
+      }
+
+      sleighTicketBtn.addEventListener('click', () => {
+        if (!sleighTicket) return;
+        const { date } = sleighTicket;
+        sleighTicket = null;
+        sleighTicketBtn.hidden = true;
+        playPhotoOpenSfx();
+        openReplyCard(date);
+      });
 
       const santaSprites = [
         createGlowSprite(255, 224, 136, false), // 0: luminous champagne gold (sleigh, antlers, reins)
@@ -4814,6 +5032,10 @@
 
         // Record smooth trajectory points for the glowing flight-streak ribbons behind sleigh
         const sleighBobCur = Math.sin(elapsed * 3.6) * 1.4;
+        if (santaPassCount % 2 === 0 && lastTicketPass !== santaPassCount && p >= 0.39 && p <= 0.69 && vis > 0.65) {
+          const ticketOrigin = toScreen(-70, 8);
+          if (ticketOrigin.x > 25 && ticketOrigin.x < width - 25) dropSleighTicket(ticketOrigin.x, ticketOrigin.y);
+        }
         const runnerTail = toScreen(-122, 23 + sleighBobCur);
         const midTail = toScreen(-120, 6 + sleighBobCur);
         const upperTail = toScreen(-118, -14 + sleighBobCur);
@@ -5048,6 +5270,7 @@
         const oy = santaHitRect ? santaHitRect.sackY : clickY;
         const sc = santaHitRect ? santaHitRect.scale : 1.0;
         const dir = santaHitRect ? santaHitRect.dir : 1;
+        if (lastTicketPass !== santaPassCount) dropSleighTicket(ox, oy);
 
         // Festive golden starburst right out of Santa's gift sack
         const burstColors = ['#fff5cc', '#ffd166', '#ff8ec7', '#7ce7ff', '#ffffff'];
@@ -6280,7 +6503,7 @@
         else if (isPointOnSanta(x, y)) triggerSantaGiftShower(x, y);
         else {
           const hitPhoto = findPhotoAtPoint(x, y);
-          if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy);
+          if (hitPhoto) openGiftPhoto(hitPhoto.idx, hitPhoto.cx, hitPhoto.cy, !hitPhoto.floating);
           else if (isPointOnCouple(x, y)) triggerCoupleStargaze(x, y);
           else if (!introActive) triggerWish(x, y);
         }
@@ -6553,6 +6776,135 @@
       const btnLbPrev = document.getElementById('btn-lb-prev');
       const btnLbNext = document.getElementById('btn-lb-next');
       const btnLbUpload = document.getElementById('btn-lb-upload');
+      const frostCanvas = document.getElementById('lightbox-frost');
+      const frostCtx = frostCanvas.getContext('2d');
+      const frostActions = document.getElementById('frost-actions');
+      const frostHint = document.getElementById('frost-hint');
+      const frostReveal = document.getElementById('btn-frost-reveal');
+      const replyReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let frostGift = false;
+      let frostState = 'clear';
+      let frostPointer = null;
+      let frostSize = null;
+      let frostMeltTimer = 0;
+      const frostCells = new Set();
+
+      function resetFrost(covered) {
+        window.clearTimeout(frostMeltTimer);
+        frostState = covered ? 'covered' : 'clear';
+        frostSize = null;
+        frostPointer = null;
+        frostCells.clear();
+        frostCanvas.classList.remove('melting');
+        frostCanvas.style.backgroundColor = covered ? '#d3d8e1' : '';
+        frostActions.hidden = frostCanvas.hidden = !covered;
+        frostHint.textContent = '擦开一角，剩下的霜会慢慢融掉';
+        frostReveal.hidden = false;
+      }
+
+      function paintFrost() {
+        if (frostState !== 'covered' || !frostCtx) return;
+        const { width: w, height: h } = frostCanvas.getBoundingClientRect();
+        if (w < 12 || h < 12 || (frostSize && Math.abs(frostSize.w - w) < 2 && Math.abs(frostSize.h - h) < 2)) return;
+        const density = Math.min(2, window.devicePixelRatio || 1);
+        frostSize = { w, h };
+        frostCells.clear();
+        frostCanvas.width = Math.round(w * density);
+        frostCanvas.height = Math.round(h * density);
+        frostCanvas.style.backgroundColor = '';
+        frostCtx.setTransform(density, 0, 0, density, 0, 0);
+        const ice = frostCtx.createLinearGradient(0, 0, w, h);
+        ice.addColorStop(0, 'rgba(250, 246, 247, 0.99)');
+        ice.addColorStop(0.48, 'rgba(218, 226, 238, 0.96)');
+        ice.addColorStop(1, 'rgba(247, 239, 244, 0.98)');
+        frostCtx.fillStyle = ice;
+        frostCtx.fillRect(0, 0, w, h);
+
+        // Frost grains and crystal ribs, painted once for the photograph's current size.
+        for (let i = 0; i < 1080; i++) {
+          const x = Math.random() * w, y = Math.random() * h;
+          frostCtx.fillStyle = i % 5 === 0 ? 'rgba(103, 132, 164, 0.22)' : 'rgba(255, 255, 255, 0.62)';
+          frostCtx.fillRect(x, y, Math.random() * 1.9 + 0.35, Math.random() * 1.8 + 0.35);
+        }
+        for (let i = 0; i < 35; i++) {
+          const x = Math.random() * w, y = Math.random() * h;
+          const radius = 3 + Math.random() * 20;
+          const phase = Math.random() * Math.PI;
+          frostCtx.strokeStyle = i % 3 === 0 ? 'rgba(153, 173, 196, 0.32)' : 'rgba(255, 255, 255, 0.80)';
+          frostCtx.lineWidth = 0.75;
+          frostCtx.beginPath();
+          for (let arm = 0; arm < 6; arm++) {
+            const angle = phase + arm * Math.PI / 3;
+            const dx = Math.cos(angle) * radius, dy = Math.sin(angle) * radius;
+            frostCtx.moveTo(x, y);
+            frostCtx.lineTo(x + dx, y + dy);
+            frostCtx.moveTo(x + dx * 0.57, y + dy * 0.57);
+            frostCtx.lineTo(x + dx * 0.79 - dy * 0.25, y + dy * 0.79 + dx * 0.25);
+          }
+          frostCtx.stroke();
+        }
+      }
+
+      function meltFrost() {
+        if (frostState !== 'covered') return;
+        frostState = 'melting';
+        frostPointer = null;
+        if (document.activeElement === frostReveal) btnLbClose.focus();
+        frostReveal.hidden = true;
+        frostHint.textContent = '霜正在融掉…';
+        frostCanvas.classList.add('melting');
+        frostMeltTimer = window.setTimeout(() => {
+          frostState = 'clear';
+          frostActions.hidden = frostCanvas.hidden = true;
+        }, replyReducedMotion.matches ? 0 : 800);
+      }
+
+      function eraseFrostAt(x, y) {
+        const { w, h } = frostSize;
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const radius = Math.max(20, Math.min(32, Math.min(w, h) * 0.1));
+        const brush = frostCtx.createRadialGradient(x, y, radius * 0.56, x, y, radius);
+        brush.addColorStop(0, '#000');
+        brush.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        frostCtx.fillStyle = brush;
+        frostCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        frostCells.add(`${Math.floor(x / 14)},${Math.floor(y / 14)}`);
+      }
+
+      function rubFrost(event) {
+        if (!frostPointer || frostPointer.id !== event.pointerId || frostState !== 'covered' || !frostSize) return;
+        const bounds = frostCanvas.getBoundingClientRect();
+        const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+        const fromX = frostPointer.x, fromY = frostPointer.y;
+        const distance = Math.hypot(x - fromX, y - fromY);
+        const steps = Math.max(1, Math.ceil(distance / 8));
+        frostCtx.globalCompositeOperation = 'destination-out';
+        for (let i = 1; i <= steps; i++) {
+          eraseFrostAt(fromX + (x - fromX) * i / steps, fromY + (y - fromY) * i / steps);
+        }
+        frostCtx.globalCompositeOperation = 'source-over';
+        frostPointer.x = x;
+        frostPointer.y = y;
+        if (frostCells.size >= 5) meltFrost();
+      }
+
+      frostCanvas.addEventListener('pointerdown', (event) => {
+        if (!frostSize || frostPointer || event.button !== 0 || frostState !== 'covered') return;
+        const bounds = frostCanvas.getBoundingClientRect();
+        frostPointer = { id: event.pointerId, x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+        frostCanvas.setPointerCapture(event.pointerId);
+        rubFrost(event);
+      });
+      frostCanvas.addEventListener('pointermove', rubFrost);
+      for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        frostCanvas.addEventListener(kind, (event) => {
+          if (frostPointer?.id === event.pointerId) frostPointer = null;
+        });
+      }
+      frostReveal.addEventListener('click', meltFrost);
+      lightboxImg.addEventListener('load', paintFrost);
+      if (typeof ResizeObserver === 'function') new ResizeObserver(paintFrost).observe(lightboxImg);
+      else window.addEventListener('resize', paintFrost);
 
       function setButtonState(el, active) {
         el.classList.toggle('active', active);
@@ -6743,14 +7095,17 @@
         const p = treePhotos[lightboxIdx];
         const ornName = ORNAMENT_TYPES[lightboxIdx % 3];
         lightboxBadge.textContent = `粒子${ornName}礼物 ${lightboxIdx + 1} / ${treePhotos.length}`;
+        resetFrost(frostGift && Boolean(frostCtx));
         lightboxImg.src = p.dataUrl;
+        requestAnimationFrame(paintFrost);
         lightboxCaption.textContent = p.caption || `圣诞回忆 ${lightboxIdx + 1}/${treePhotos.length}`;
         const multi = treePhotos.length > 1;
         btnLbPrev.style.visibility = multi ? 'visible' : 'hidden';
         btnLbNext.style.visibility = multi ? 'visible' : 'hidden';
       }
-      function openPhotoLightbox(idx) {
+      function openPhotoLightbox(idx, frosted = false) {
         if (treePhotos.length === 0) return;
+        frostGift = frosted;
         playPhotoOpenSfx();
         showLightboxAt(idx);
         if (lightboxCard) {
@@ -6762,6 +7117,7 @@
       }
       function closePhotoLightbox() {
         photoLightbox.classList.add('hidden');
+        resetFrost(false);
         lightboxIdx = -1;
       }
 
@@ -7031,6 +7387,107 @@
       const PUBLIC_TREE_URL = 'https://liubangyu36-spec.github.io/christmas-tree/';
       const PUBLIC_QR_LINK = PUBLIC_TREE_URL + '?clean=1&v=2';
       const PUBLIC_QR_IMAGE = PUBLIC_TREE_URL + 'wechat-qr.png';
+      const replyDialog = document.getElementById('reply-dialog');
+      const replyClose = document.getElementById('btn-reply-close');
+      const replyDate = document.getElementById('reply-ticket-date');
+      const replyForm = document.getElementById('reply-form');
+      const replyMessage = document.getElementById('reply-message');
+      const replySignature = document.getElementById('reply-signature');
+      const replyCardMessage = document.getElementById('reply-ticket-message');
+      const replyCardSignature = document.getElementById('reply-ticket-signature');
+      const replyLinkArea = document.getElementById('reply-link-area');
+      const replyLinkInput = document.getElementById('reply-link');
+      const replyCopyStatus = document.getElementById('reply-copy-status');
+
+      function paintReplyCard(date, message, signature) {
+        replyDate.dateTime = date;
+        replyDate.textContent = date.replace(/-/g, '.');
+        replyCardMessage.textContent = message;
+        replyCardMessage.hidden = !message;
+        replyCardSignature.textContent = signature ? `— ${signature}` : '';
+        replyCardSignature.hidden = !signature;
+      }
+
+      function openReplyCard(date, received = null) {
+        paintReplyCard(date, received?.message || '', received?.signature || '');
+        replyMessage.value = '';
+        replyMessage.setCustomValidity('');
+        replySignature.value = '';
+        replyLinkInput.value = '';
+        replyCopyStatus.textContent = '';
+        replyLinkArea.hidden = true;
+        replyForm.hidden = Boolean(received);
+        replyDialog.hidden = false;
+        replyClose.focus();
+      }
+
+      function openLinkedReplyCard() {
+        const packed = new URLSearchParams(window.location.hash.slice(1)).get('reply');
+        if (!packed || !/^[A-Za-z0-9_-]{1,760}$/.test(packed)) return;
+        try {
+          const [date, message, signature] = JSON.parse(
+            new TextDecoder('utf-8', { fatal: true }).decode(base64UrlToBytes(packed))
+          );
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || typeof message !== 'string' || !message.trim() || typeof signature !== 'string') return;
+          openReplyCard(date, { message: message.trim().slice(0, 80), signature: signature.trim().slice(0, 12) });
+        } catch (_) {}
+      }
+
+      function closeReplyCard() {
+        replyDialog.hidden = true;
+        btnShare.focus();
+      }
+      replyClose.addEventListener('click', closeReplyCard);
+      replyDialog.addEventListener('click', (event) => {
+        if (event.target === replyDialog) closeReplyCard();
+      });
+      replyDialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeReplyCard();
+        if (event.key !== 'Tab') return;
+        const focusable = [...replyDialog.querySelectorAll('button, input, textarea')].filter((el) => el.offsetWidth);
+        const end = event.shiftKey ? focusable[0] : focusable.at(-1);
+        if (document.activeElement === end) {
+          event.preventDefault();
+          (event.shiftKey ? focusable.at(-1) : focusable[0]).focus();
+        }
+      });
+      replyForm.addEventListener('input', () => {
+        replyMessage.setCustomValidity('');
+        replyLinkArea.hidden = true;
+      });
+      replyForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = replyMessage.value.trim();
+        if (!message) {
+          replyMessage.setCustomValidity('请写一句回礼');
+          replyMessage.reportValidity();
+          return;
+        }
+        const date = replyDate.dateTime;
+        const signature = replySignature.value.trim();
+        paintReplyCard(date, message, signature);
+        const url = new URL(PUBLIC_TREE_URL);
+        const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify([date, message, signature])));
+        url.hash = `reply=${payload}`;
+        replyLinkInput.value = url.href;
+        replyLinkArea.hidden = false;
+        let copied = false;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(url.href);
+            copied = true;
+          }
+        } catch (_) {}
+        if (!copied) {
+          replyLinkInput.focus();
+          replyLinkInput.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (_) {}
+        }
+        replyCopyStatus.textContent = copied ? '已复制，可以把链接发给朋友。' : '长按上方链接复制，再发给朋友。';
+      });
+      window.addEventListener('hashchange', openLinkedReplyCard);
       let posterImageUrl = '';
       let shareLink = '';
       let shareBackToSnow = false;
@@ -7481,6 +7938,14 @@
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
         clone.querySelector('#open-gift').hidden = true;
+        clone.querySelector('#sleigh-ticket').hidden = true;
+        clone.querySelector('#reply-dialog').hidden = true;
+        clone.querySelector('#reply-ticket-message').textContent = '';
+        clone.querySelector('#reply-ticket-signature').textContent = '';
+        clone.querySelector('#reply-copy-status').textContent = '';
+        clone.querySelector('#reply-link').value = '';
+        clone.querySelector('#lightbox-frost').hidden = true;
+        clone.querySelector('#frost-actions').hidden = true;
         clone.querySelector('#snow-seat-action').hidden = true;
         clone.querySelector('#snow-seat-dialog').hidden = true;
         clone.querySelector('#firework-photo-status').hidden = true;
@@ -8040,6 +8505,7 @@
 
         drawSnow(fxCtx, dt, elapsed);
         drawSantaDroppedGifts(fxCtx, dt, elapsed, palette);
+        updateSleighTicket(dt);
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
         drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
 
@@ -8088,6 +8554,7 @@
       resize();
       syncZoomUI();
       updateControlsUI();
+      openLinkedReplyCard();
       requestAnimationFrame((now) => {
         render(now);
         document.getElementById('scene-loading').hidden = true;
