@@ -703,45 +703,23 @@
     }
     #polaroid-slot-img[hidden], #btn-polaroid-remove[hidden] { display: none; }
     .polaroid-upload-slot .pill-btn { min-height: 44px; }
-    #sleigh-ticket {
+    #sleigh-envelope {
       position: absolute;
       top: 0;
       left: 0;
       z-index: 16;
-      width: 100px;
-      min-height: 52px;
-      padding: 6px 11px;
-      border: 1px solid #e8ba79;
-      border-radius: 9px;
-      background: linear-gradient(150deg, #ffefcd, #edc1ca);
-      color: #572c3d;
-      box-shadow: 0 1px 16px rgba(255, 198, 136, 0.38);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.24;
+      width: 98px;
+      height: 66px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      appearance: none;
+      background: transparent;
       cursor: pointer;
+      touch-action: manipulation;
     }
-    #sleigh-ticket::before, #sleigh-ticket::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #1b0b1a;
-      transform: translateY(-50%);
-      pointer-events: none;
-    }
-    #sleigh-ticket::before { left: -5px; }
-    #sleigh-ticket::after { right: -5px; }
-    #sleigh-ticket time {
-      display: block;
-      margin-top: 3px;
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-    }
-    #reply-dialog[hidden], #sleigh-ticket[hidden] { display: none; }
+    #sleigh-envelope:focus-visible { outline: 2px solid #ffe4b7; outline-offset: 3px; }
+    #reply-dialog[hidden], #sleigh-envelope[hidden] { display: none; }
     #reply-dialog {
       position: fixed;
       inset: 0;
@@ -756,25 +734,25 @@
       max-height: min(100%, 620px);
     }
     #reply-dialog .share-header { margin-bottom: 10px; }
-    .reply-ticket-paper {
+    .reply-letter-paper {
       border: 1px solid rgba(255, 223, 175, 0.48);
       border-radius: 14px;
       padding: 13px 15px;
       background: #f8e7d7;
       color: #452437;
     }
-    #reply-ticket-date {
+    #reply-letter-date {
       display: block;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
     }
-    #reply-ticket-message, #reply-ticket-signature {
+    #reply-letter-message, #reply-letter-signature {
       margin: 10px 0 0;
       overflow-wrap: anywhere;
       white-space: pre-wrap;
       line-height: 1.45;
     }
-    #reply-ticket-signature { text-align: right; font-size: 13px; }
+    #reply-letter-signature { text-align: right; font-size: 13px; }
 
     #toast {
       position: fixed;
@@ -860,236 +838,6 @@
       color: #fff2d8;
     }
     #open-gift[hidden] { display: none; }
-
-    /* Opening Starlight Christmas Express Ticket Card (no greeting spoiler) */
-    #ticket-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 45%, rgba(28, 12, 34, 0.56), rgba(4, 2, 8, 0.86));
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      transition: opacity 0.42s ease, transform 0.42s ease;
-    }
-    #ticket-overlay[hidden] { display: none; }
-    #ticket-overlay.is-opening {
-      opacity: 0;
-      pointer-events: none;
-    }
-    #ticket-overlay.is-opening .ticket-card {
-      transform: translateY(-18px) scale(1.04);
-      opacity: 0;
-    }
-
-    .ticket-card {
-      position: relative;
-      display: flex;
-      align-items: stretch;
-      width: min(460px, calc(100vw - 28px));
-      border: 1.5px solid rgba(255, 218, 152, 0.58);
-      border-radius: 18px;
-      padding: 0;
-      text-align: left;
-      color: #fff6e6;
-      cursor: pointer;
-      overflow: hidden;
-      background:
-        radial-gradient(circle at 18% 20%, rgba(255, 198, 224, 0.16), transparent 52%),
-        radial-gradient(circle at 82% 80%, rgba(255, 212, 128, 0.14), transparent 50%),
-        linear-gradient(135deg, rgba(46, 18, 42, 0.96) 0%, rgba(24, 11, 30, 0.98) 58%, rgba(38, 18, 34, 0.96) 100%);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.72),
-        0 0 36px rgba(255, 206, 148, 0.16),
-        inset 0 0 0 1px rgba(255, 238, 196, 0.12);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, opacity 0.36s ease;
-    }
-    .ticket-card:hover {
-      transform: translateY(-3px) scale(1.01);
-      box-shadow:
-        0 28px 72px rgba(0, 0, 0, 0.78),
-        0 0 46px rgba(255, 214, 150, 0.28),
-        inset 0 0 0 1px rgba(255, 238, 196, 0.22);
-    }
-    .ticket-card:active {
-      transform: scale(0.985);
-    }
-    .ticket-card::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(115deg, transparent 30%, rgba(255, 240, 198, 0.14) 48%, transparent 66%);
-      transform: translateX(-110%);
-      animation: ticketSheen 4.4s ease-in-out infinite;
-      pointer-events: none;
-    }
-    @keyframes ticketSheen {
-      0%, 62% { transform: translateX(-110%); }
-      100% { transform: translateX(120%); }
-    }
-
-    .ticket-main {
-      position: relative;
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 20px 18px 18px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .ticket-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 10px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: rgba(255, 224, 166, 0.82);
-    }
-    .ticket-no {
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 218, 152, 0.38);
-      background: rgba(255, 214, 148, 0.08);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.08em;
-    }
-    .ticket-title {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      line-height: 1.25;
-      background: linear-gradient(90deg, #fff6df, #ffd5e8, #ffe094);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .ticket-route {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #fff2df;
-    }
-    .ticket-route-line {
-      flex: 1;
-      height: 1px;
-      background: repeating-linear-gradient(90deg, rgba(255, 218, 152, 0.72) 0 5px, transparent 5px 9px);
-      position: relative;
-    }
-    .ticket-route-star {
-      font-size: 12px;
-      color: #ffe094;
-      text-shadow: 0 0 8px rgba(255, 218, 132, 0.8);
-    }
-    .ticket-meta {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 218, 152, 0.18);
-    }
-    .ticket-meta-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .ticket-meta-label {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: rgba(246, 214, 232, 0.62);
-    }
-    .ticket-meta-val {
-      font-size: 12px;
-      font-weight: 600;
-      color: #ffe9be;
-      white-space: nowrap;
-    }
-
-    .ticket-stub {
-      position: relative;
-      flex: 0 0 108px;
-      border-left: 1.5px dashed rgba(255, 218, 152, 0.42);
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: linear-gradient(180deg, rgba(255, 214, 148, 0.10), rgba(255, 168, 212, 0.07));
-    }
-    .ticket-stub::before,
-    .ticket-stub::after {
-      content: '';
-      position: absolute;
-      left: -10px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #08040c;
-      border: 1.5px solid rgba(255, 218, 152, 0.46);
-    }
-    .ticket-stub::before { top: -10px; }
-    .ticket-stub::after { bottom: -10px; }
-
-    .ticket-stamp {
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 224, 156, 0.72);
-      background: radial-gradient(circle at 35% 30%, rgba(255, 232, 174, 0.24), rgba(255, 152, 200, 0.10));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      color: #fff2cc;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-align: center;
-      box-shadow: 0 0 18px rgba(255, 214, 142, 0.24);
-    }
-    .ticket-stamp small {
-      font-size: 7.5px;
-      font-weight: 500;
-      line-height: 1.1;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-      color: rgba(255, 226, 176, 0.84);
-    }
-    .ticket-barcode {
-      width: 68px;
-      height: 18px;
-      opacity: 0.72;
-      background: repeating-linear-gradient(
-        90deg,
-        #ffe7b8 0 2px, transparent 2px 4px,
-        #ffe7b8 4px 5px, transparent 5px 8px,
-        #ffe7b8 8px 11px, transparent 11px 13px
-      );
-      border-radius: 2px;
-    }
-    .ticket-hint {
-      margin-top: 14px;
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      color: rgba(255, 236, 206, 0.78);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
-    }
-    @media (max-width: 440px) {
-      .ticket-main { padding: 16px 12px 15px 15px; gap: 10px; }
-      .ticket-title { font-size: 19px; }
-      .ticket-route { font-size: 13px; }
-      .ticket-stub { flex: 0 0 88px; padding: 14px 8px; }
-      .ticket-stamp { width: 54px; height: 54px; font-size: 11px; }
-      .ticket-barcode { width: 56px; height: 15px; }
-    }
 
     /* Sleek Vertical Drag-to-Zoom Control Rail */
     #zoom-dock {
@@ -1383,51 +1131,9 @@
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
     <button id="santa-photo-gift" type="button" aria-label="拆开圣诞老人的礼物" aria-haspopup="dialog" aria-controls="photo-lightbox" hidden></button>
-    <button id="sleigh-ticket" type="button" aria-label="打开圣诞车票" aria-haspopup="dialog" aria-controls="reply-dialog" hidden>
-      ✦ 圣诞车票<time></time>
-    </button>
+    <button id="sleigh-envelope" type="button" aria-label="拆开圣诞信封，查看祝福" title="拆开圣诞信封" aria-haspopup="dialog" aria-controls="reply-dialog" hidden></button>
     <button id="snow-seat-action" type="button" class="pill-btn" aria-haspopup="dialog" hidden>一起看雪</button>
     <span id="snow-people-status" class="snow-people-status" role="status"></span>
-    <div id="ticket-overlay" role="dialog" aria-modal="true" aria-label="星河圣诞专列车票">
-      <button id="ticket-card" type="button" class="ticket-card">
-        <span class="ticket-main">
-          <span class="ticket-top">
-            <span>STARLIGHT EXPRESS</span>
-            <span class="ticket-no">NO. 1225</span>
-          </span>
-          <span class="ticket-title">星河圣诞专列</span>
-          <span class="ticket-route">
-            <span>冬夜星河</span>
-            <span class="ticket-route-line" aria-hidden="true"></span>
-            <span class="ticket-route-star" aria-hidden="true">✦</span>
-            <span class="ticket-route-line" aria-hidden="true"></span>
-            <span>圣诞树</span>
-          </span>
-          <span class="ticket-meta">
-            <span class="ticket-meta-item">
-              <span class="ticket-meta-label">日期</span>
-              <span class="ticket-meta-val">DEC 25</span>
-            </span>
-            <span class="ticket-meta-item">
-              <span class="ticket-meta-label">席位</span>
-              <span class="ticket-meta-val">星光头等座</span>
-            </span>
-            <span class="ticket-meta-item">
-              <span class="ticket-meta-label">车次</span>
-              <span class="ticket-meta-val">XMAS-1225</span>
-            </span>
-          </span>
-        </span>
-        <span class="ticket-stub">
-          <span class="ticket-stamp">
-            <span>检票</span>
-            <small>ADMIT ONE</small>
-          </span>
-          <span class="ticket-barcode" aria-hidden="true"></span>
-        </span>
-      </button>
-      <p class="ticket-hint">轻触车票 · 检票开启圣诞树</p>
-    </div>
     <div id="firework-photo-status" hidden>
       <p id="firework-photo-message" role="status"></p>
       <button id="firework-photo-retry" type="button" class="pill-btn" hidden>重试加载照片</button>
@@ -1638,10 +1344,10 @@
         <h2 id="reply-title" class="share-title">圣诞祝福</h2>
         <button id="btn-reply-close" type="button" class="share-close" aria-label="关闭祝福语">&times;</button>
       </div>
-      <div class="reply-ticket-paper">
-        <time id="reply-ticket-date"></time>
-        <p id="reply-ticket-message" hidden></p>
-        <p id="reply-ticket-signature" hidden></p>
+      <div class="reply-letter-paper">
+        <time id="reply-letter-date"></time>
+        <p id="reply-letter-message" hidden></p>
+        <p id="reply-letter-signature" hidden></p>
       </div>
     </div>
   </div>
@@ -2868,6 +2574,8 @@
         santaWindWisps.length = 0;
         santaTrailSparks.length = 0;
         santaCycleElapsed = 0;
+        sleighEnvelope = null;
+        sleighEnvelopeBtn.hidden = true;
         clearSantaPhotoGift();
         hasClickedStar = false;
         hintOpacity = 1;
@@ -2891,27 +2599,6 @@
         unlockAudio();
       }
       openGiftButton.addEventListener('click', triggerGiftOpenNow);
-
-      const ticketOverlay = document.getElementById('ticket-overlay');
-      const ticketCard = document.getElementById('ticket-card');
-      let ticketOpen = Boolean(ticketOverlay && !ticketOverlay.hidden);
-      function dismissTicketAndEnter() {
-        if (!ticketOpen) return;
-        ticketOpen = false;
-        if (ticketOverlay) {
-          ticketOverlay.classList.add('is-opening');
-          setTimeout(() => { ticketOverlay.hidden = true; }, 420);
-        }
-        triggerGiftOpenNow();
-      }
-      if (ticketCard) {
-        ticketCard.addEventListener('click', dismissTicketAndEnter);
-      }
-      if (ticketOverlay) {
-        ticketOverlay.addEventListener('click', (e) => {
-          if (e.target === ticketOverlay) dismissTicketAndEnter();
-        });
-      }
 
       function isPointOnGiftBox(x, y) {
         if (!lastGiftScreen.visible) return false;
@@ -3037,10 +2724,6 @@
       }
 
       function positionOpenGiftButton() {
-        if (ticketOpen) {
-          openGiftButton.hidden = true;
-          return;
-        }
         const anchor = lastGiftScreen.visible
           ? projectWorld(0, GIFT_FLOOR_Y + GIFT_BOX_H + 0.24, 0)
           : null;
@@ -5062,10 +4745,9 @@
       const SANTA_PAUSE_DURATION = 5.5;
       let santaDirection = 1; // 1 = left-to-right, -1 = right-to-left
       let santaPassCount = 0;
-      const sleighTicketBtn = document.getElementById('sleigh-ticket');
-      const sleighTicketTime = sleighTicketBtn.querySelector('time');
-      let sleighTicket = null;
-      let sleighTicketDropped = false;
+      const sleighEnvelopeBtn = document.getElementById('sleigh-envelope');
+      let sleighEnvelope = null;
+      let envelopeOpened = false;
       const santaPhotoGiftBtn = document.getElementById('santa-photo-gift');
       let santaPhotoGift = null;
       let autoPhotoGiftDropped = false;
@@ -5138,51 +4820,143 @@
         btnLbClose.focus();
       });
 
-      function localTicketDate() {
+      function localLetterDate() {
         const today = new Date();
         const pad = (part) => String(part).padStart(2, '0');
         return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
       }
 
-      function dropSleighTicket(x, y) {
-        if (sleighTicketDropped || !replyDialog.hidden) return;
-        const date = localTicketDate();
-        sleighTicket = {
+      // Reuse the sleigh's stardust sprites. Keep each grain in place as the letter moves.
+      const envelopeGrains = (() => {
+        const grains = [];
+        const add = (x, y, color, size, alpha) => grains.push({
+          x, y, color, size, alpha, phase: Math.random() * Math.PI * 2
+        });
+        function seam(ax, ay, bx, by, color, alpha) {
+          const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 1.9);
+          for (let i = 0; i < n; i++) {
+            const u = i / n;
+            add(ax + (bx - ax) * u + (Math.random() - 0.5) * 0.8,
+                ay + (by - ay) * u + (Math.random() - 0.5) * 0.8,
+                i % 11 === 5 ? 2 : color, 3.3 + Math.random() * 1.6, alpha);
+          }
+        }
+        // Faint rose dust on the paper, champagne edges and a folded V.
+        for (let i = 0; i < 240; i++) {
+          const x = (Math.random() - 0.5) * 88, y = (Math.random() - 0.5) * 56;
+          if (Math.abs(x) < 10 && Math.abs(y - 3) < 9) continue;
+          add(x, y, i % 4 ? 1 : 0, 1.5 + Math.random() * 2.4, 0.25 + Math.random() * 0.46);
+        }
+        seam(-44, -28, 44, -28, 3, 1);
+        seam(44, 28, -44, 28, 3, 1);
+        for (const side of [-1, 1]) {
+          seam(side * 44, -28, side * 44, 28, 3, 1);
+          seam(side * 44, 28, side * 11, -1, 1, 0.86);
+          seam(side * 44, -28, side * 7, 1, 0, 1);
+          add(side * 44, -28, 2, 11, 0.9);
+          add(side * 44, 28, 2, 9, 0.84);
+          for (let i = 0; i < 26; i++) {
+            const x = (Math.random() - 0.5) * 98;
+            const y = side * (29 + Math.random() ** 2 * 10);
+            add(x, y, i % 3 ? 0 : 1, 1.4 + Math.random() * 2.6, 0.7);
+          }
+        }
+        // A heart-shaped seal made from an outer ring and a softer core of red sparks.
+        for (let i = 0; i < 92; i++) {
+          const a = i * Math.PI * 2 / 41;
+          const r = i < 41 ? 1 : Math.sqrt(Math.random());
+          const x = 9 * Math.sin(a) ** 3;
+          const y = -0.55 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+          add(x * r, 2 + y * r, 4, 3 + Math.random() * 1.9, i < 41 ? 1 : 0.58);
+        }
+        return grains;
+      })();
+
+      function dropSleighEnvelope(x, y) {
+        if (sleighEnvelope || envelopeOpened || !replyDialog.hidden) return;
+        sleighEnvelope = {
           fromX: clamp01(x / width), fromY: clamp01(y / height),
-          toX: (santaPhotoGift?.x ?? x) < width * 0.52 ? 0.73 : 0.27,
-          age: 0, date
+          side: (santaPhotoGift?.x ?? x) < width * 0.52 ? 1 : -1,
+          age: 0, date: localLetterDate(), trailTime: 0
         };
-        sleighTicketTime.dateTime = date;
-        sleighTicketTime.textContent = date.replace(/-/g, '.');
-        sleighTicketDropped = true;
       }
 
-      function updateSleighTicket(dt) {
-        if (!sleighTicket) return;
-        const ticket = sleighTicket;
-        ticket.age += dt;
-        const p = replyReducedMotion.matches ? 1 : clamp01(ticket.age / 1.65);
-        const settle = smoothstepJS(0, 1, p);
-        const x = width * (ticket.fromX + (ticket.toX - ticket.fromX) * settle);
-        const y = height * (ticket.fromY + (0.72 - ticket.fromY) * (0.38 * p + 0.62 * p * p));
-        const sway = Math.sin(p * Math.PI * 5) * (1 - p);
-        const dropX = Math.max(58, Math.min(width - 58, x + sway * 18));
-        const dockY = toolsVisible ? dock.getBoundingClientRect().top - 30 : height - 50;
-        const dropY = Math.max(115, Math.min(dockY, y));
-        const transform = `translate(${dropX.toFixed(1)}px, ${dropY.toFixed(1)}px) translate(-50%, -50%) rotate(${(sway * 14).toFixed(1)}deg)`;
-        if (sleighTicketBtn.style.transform !== transform) sleighTicketBtn.style.transform = transform;
-        sleighTicketBtn.hidden = false;
+      function drawSleighEnvelope(ctx, dt) {
+        const letter = sleighEnvelope;
+        if (!letter) return;
+        const reduced = replyReducedMotion.matches;
+        letter.age += dt;
+        const t = reduced ? 0 : letter.age;
+        const p = reduced ? 1 : clamp01(t / 2.05);
+        const drift = smoothstepJS(0, 1, p);
+        const flutter = Math.sin(p * Math.PI * 4) * Math.sin(p * Math.PI);
+        const scale = Math.max(0.86, Math.min(1.22, width / 415)) * (0.38 + 0.62 * smoothstepJS(0, 0.65, p));
+        const tilt = flutter * 0.29 - 0.08 + 0.035 * Math.sin(2 * t);
+        // Leave room for the people under the tree on narrow screens.
+        const edge = 54 * scale + 5;
+        const landingX = width * (0.5 + letter.side * (width < height ? 0.33 : 0.26));
+        const rightEdge = width - edge - (toolsVisible && height < 680 ? 44 : 0);
+        const x = Math.max(edge, Math.min(rightEdge,
+          letter.fromX * width * (1 - drift) + landingX * drift + flutter * 26));
+        const dockY = toolsVisible ? dock.getBoundingClientRect().top : height;
+        const floor = Math.max(74, Math.min(height * 0.72, dockY - 52));
+        const y = letter.fromY * height + (floor - letter.fromY * height) * (1 - Math.cos(p * Math.PI)) * 0.5
+          + drift * 3 * Math.sin(t * 2.4);
+        letter.x = x;
+        letter.y = y;
+        letter.trailTime -= dt;
+        if (p < 1 && letter.trailTime <= 0 && santaTrailSparks.length < 150) {
+          letter.trailTime = 0.04;
+          santaTrailSparks.push({
+            x: x + (Math.random() - 0.5) * 70 * scale, y: y - 22 * scale,
+            vx: (Math.random() - 0.5) * 18, vy: -10, life: 0, maxLife: 0.58,
+            sz: 2 + Math.random() * 2, al: 0.85, col: Math.random() < 0.5 ? 0 : 1,
+            cross: Math.random() < 0.25
+          });
+        }
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        ctx.scale(scale, scale);
+        // Soften the tree lights behind the fine points without an opaque card.
+        ctx.save();
+        ctx.scale(1, 0.72);
+        const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 73);
+        shadow.addColorStop(0, 'rgba(29, 3, 20, 0.97)');
+        shadow.addColorStop(0.66, 'rgba(30, 5, 23, 0.86)');
+        shadow.addColorStop(1, 'rgba(20, 2, 10, 0)');
+        ctx.fillStyle = shadow;
+        ctx.fillRect(-73, -73, 146, 146);
+        ctx.restore();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const grain of envelopeGrains) {
+          const twinkle = Math.sin(t * 3.6 + grain.phase);
+          const size = grain.size * (1 + 0.12 * twinkle);
+          ctx.globalAlpha = grain.alpha * (0.82 + 0.18 * twinkle);
+          const sprite = grain.color === 4 ? sealSpark : santaSprites[grain.color];
+          ctx.drawImage(sprite, grain.x - size / 2, grain.y - size / 2, size, size);
+        }
+        ctx.restore();
+
+        // The transparent keyboard/touch target always follows the drawn envelope.
+        const hitScale = Math.max(0.68, scale);
+        const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${tilt.toFixed(3)}rad) scale(${hitScale.toFixed(3)})`;
+        if (sleighEnvelopeBtn.style.transform !== transform) sleighEnvelopeBtn.style.transform = transform;
+        sleighEnvelopeBtn.hidden = false;
       }
 
-      sleighTicketBtn.addEventListener('click', () => {
-        if (!sleighTicket) return;
+      sleighEnvelopeBtn.addEventListener('click', () => {
+        if (!sleighEnvelope) return;
         if (sharedPhotoState === 'loading') {
           showToast('祝福语正在加载…');
           return;
         }
-        const { date } = sleighTicket;
-        sleighTicket = null;
-        sleighTicketBtn.hidden = true;
+        const { date, x, y } = sleighEnvelope;
+        envelopeOpened = true;
+        sleighEnvelope = null;
+        sleighEnvelopeBtn.hidden = true;
+        if (!replyReducedMotion.matches) spawnGiftOrnamentBurst(x, y);
         playPhotoOpenSfx();
         openReplyCard(date);
       });
@@ -5193,6 +4967,19 @@
         createGlowSprite(255, 250, 255, true),  // 2: starlight white (beard, fur trim, sparkle glints)
         createGlowSprite(248, 196, 138, false)  // 3: warm stardust amber (reindeer body & neck)
       ];
+
+      const sealSpark = (() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 24;
+        const ctx = canvas.getContext('2d');
+        const glow = ctx.createRadialGradient(12, 12, 0, 12, 12, 12);
+        glow.addColorStop(0, '#ff95a5');
+        glow.addColorStop(0.35, '#ff162f');
+        glow.addColorStop(1, 'rgba(245, 5, 35, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 24, 24);
+        return canvas;
+      })();
 
       const SANTA_SLEIGH_MODEL = (() => {
         let sd = 94217;
@@ -5464,9 +5251,9 @@
 
         // Record smooth trajectory points for the glowing flight-streak ribbons behind sleigh
         const sleighBobCur = Math.sin(elapsed * 3.6) * 1.4;
-        if (!sleighTicketDropped && p >= 0.39 && p <= 0.69 && vis > 0.65) {
-          const ticketOrigin = toScreen(-70, 8);
-          if (ticketOrigin.x > 25 && ticketOrigin.x < width - 25) dropSleighTicket(ticketOrigin.x, ticketOrigin.y);
+        if (!sleighEnvelope && !envelopeOpened && p >= 0.39 && p <= 0.69 && vis > 0.65) {
+          const letterOrigin = toScreen(-70, 8);
+          if (letterOrigin.x > 25 && letterOrigin.x < width - 25) dropSleighEnvelope(letterOrigin.x, letterOrigin.y);
         }
         if (!autoPhotoGiftDropped && p >= 0.57 && p <= 0.79 && vis > 0.65) {
           const photoGiftOrigin = toScreen(-70, 8);
@@ -5698,7 +5485,7 @@
         const oy = santaHitRect ? santaHitRect.sackY : clickY;
         const sc = santaHitRect ? santaHitRect.scale : 1.0;
         const dir = santaHitRect ? santaHitRect.dir : 1;
-        dropSleighTicket(ox, oy);
+        dropSleighEnvelope(ox, oy);
 
         // Festive golden starburst right out of Santa's gift sack
         const burstColors = ['#fff5cc', '#ffd166', '#ff8ec7', '#7ce7ff', '#ffffff'];
@@ -7867,9 +7654,9 @@
       const PUBLIC_QR_IMAGE = PUBLIC_TREE_URL + 'wechat-qr.png';
       const replyDialog = document.getElementById('reply-dialog');
       const replyClose = document.getElementById('btn-reply-close');
-      const replyDate = document.getElementById('reply-ticket-date');
-      const replyCardMessage = document.getElementById('reply-ticket-message');
-      const replyCardSignature = document.getElementById('reply-ticket-signature');
+      const replyDate = document.getElementById('reply-letter-date');
+      const replyCardMessage = document.getElementById('reply-letter-message');
+      const replyCardSignature = document.getElementById('reply-letter-signature');
 
       function paintReplyCard(date, message, signature) {
         replyDate.dateTime = date;
@@ -8372,17 +8159,17 @@
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
         clone.querySelector('#open-gift').hidden = true;
-        clone.querySelector('#sleigh-ticket').hidden = true;
+        const envelopeClone = clone.querySelector('#sleigh-envelope');
+        envelopeClone.hidden = true;
+        envelopeClone.removeAttribute('style');
         clone.querySelector('#santa-photo-gift').hidden = true;
         clone.querySelector('#reply-dialog').hidden = true;
-        clone.querySelector('#reply-ticket-message').textContent = '';
-        clone.querySelector('#reply-ticket-signature').textContent = '';
+        clone.querySelector('#reply-letter-message').textContent = '';
+        clone.querySelector('#reply-letter-signature').textContent = '';
         clone.querySelector('#lightbox-frost').hidden = true;
         clone.querySelector('#frost-actions').hidden = true;
         clone.querySelector('#snow-seat-action').hidden = true;
         clone.querySelector('#snow-seat-dialog').hidden = true;
-        const ticketClone = clone.querySelector('#ticket-overlay');
-        if (ticketClone) { ticketClone.hidden = false; ticketClone.classList.remove('is-opening'); }
         clone.querySelector('#firework-photo-status').hidden = true;
         clone.querySelector('#firework-photo-retry').hidden = true;
         clone.querySelector('#firework-photo-message').textContent = '';
@@ -8951,10 +8738,10 @@
 
         drawSnow(fxCtx, dt, elapsed);
         drawSantaDroppedGifts(fxCtx, dt, elapsed, palette);
-        updateSleighTicket(dt);
         positionSantaPhotoGift();
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
         drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
+        drawSleighEnvelope(fxCtx, dt);
 
         if (sparkBursts.length > 0) {
           fxCtx.save();
