@@ -703,45 +703,7 @@
     }
     #polaroid-slot-img[hidden], #btn-polaroid-remove[hidden] { display: none; }
     .polaroid-upload-slot .pill-btn { min-height: 44px; }
-    #sleigh-ticket {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 16;
-      width: 100px;
-      min-height: 52px;
-      padding: 6px 11px;
-      border: 1px solid #e8ba79;
-      border-radius: 9px;
-      background: linear-gradient(150deg, #ffefcd, #edc1ca);
-      color: #572c3d;
-      box-shadow: 0 1px 16px rgba(255, 198, 136, 0.38);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.24;
-      cursor: pointer;
-    }
-    #sleigh-ticket::before, #sleigh-ticket::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #1b0b1a;
-      transform: translateY(-50%);
-      pointer-events: none;
-    }
-    #sleigh-ticket::before { left: -5px; }
-    #sleigh-ticket::after { right: -5px; }
-    #sleigh-ticket time {
-      display: block;
-      margin-top: 3px;
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-    }
-    #reply-dialog[hidden], #sleigh-ticket[hidden] { display: none; }
+    #reply-dialog[hidden] { display: none; }
     #reply-dialog {
       position: fixed;
       inset: 0;
@@ -756,25 +718,25 @@
       max-height: min(100%, 620px);
     }
     #reply-dialog .share-header { margin-bottom: 10px; }
-    .reply-ticket-paper {
+    .reply-letter-paper {
       border: 1px solid rgba(255, 223, 175, 0.48);
       border-radius: 14px;
       padding: 13px 15px;
       background: #f8e7d7;
       color: #452437;
     }
-    #reply-ticket-date {
+    #reply-letter-date {
       display: block;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
     }
-    #reply-ticket-message, #reply-ticket-signature {
+    #reply-letter-message, #reply-letter-signature {
       margin: 10px 0 0;
       overflow-wrap: anywhere;
       white-space: pre-wrap;
       line-height: 1.45;
     }
-    #reply-ticket-signature { text-align: right; font-size: 13px; }
+    #reply-letter-signature { text-align: right; font-size: 13px; }
 
     #toast {
       position: fixed;
@@ -860,236 +822,6 @@
       color: #fff2d8;
     }
     #open-gift[hidden] { display: none; }
-
-    /* Opening Starlight Christmas Express Ticket Card (no greeting spoiler) */
-    #ticket-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 45%, rgba(28, 12, 34, 0.56), rgba(4, 2, 8, 0.86));
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      transition: opacity 0.42s ease, transform 0.42s ease;
-    }
-    #ticket-overlay[hidden] { display: none; }
-    #ticket-overlay.is-opening {
-      opacity: 0;
-      pointer-events: none;
-    }
-    #ticket-overlay.is-opening .ticket-card {
-      transform: translateY(-18px) scale(1.04);
-      opacity: 0;
-    }
-
-    .ticket-card {
-      position: relative;
-      display: flex;
-      align-items: stretch;
-      width: min(460px, calc(100vw - 28px));
-      border: 1.5px solid rgba(255, 218, 152, 0.58);
-      border-radius: 18px;
-      padding: 0;
-      text-align: left;
-      color: #fff6e6;
-      cursor: pointer;
-      overflow: hidden;
-      background:
-        radial-gradient(circle at 18% 20%, rgba(255, 198, 224, 0.16), transparent 52%),
-        radial-gradient(circle at 82% 80%, rgba(255, 212, 128, 0.14), transparent 50%),
-        linear-gradient(135deg, rgba(46, 18, 42, 0.96) 0%, rgba(24, 11, 30, 0.98) 58%, rgba(38, 18, 34, 0.96) 100%);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.72),
-        0 0 36px rgba(255, 206, 148, 0.16),
-        inset 0 0 0 1px rgba(255, 238, 196, 0.12);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, opacity 0.36s ease;
-    }
-    .ticket-card:hover {
-      transform: translateY(-3px) scale(1.01);
-      box-shadow:
-        0 28px 72px rgba(0, 0, 0, 0.78),
-        0 0 46px rgba(255, 214, 150, 0.28),
-        inset 0 0 0 1px rgba(255, 238, 196, 0.22);
-    }
-    .ticket-card:active {
-      transform: scale(0.985);
-    }
-    .ticket-card::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(115deg, transparent 30%, rgba(255, 240, 198, 0.14) 48%, transparent 66%);
-      transform: translateX(-110%);
-      animation: ticketSheen 4.4s ease-in-out infinite;
-      pointer-events: none;
-    }
-    @keyframes ticketSheen {
-      0%, 62% { transform: translateX(-110%); }
-      100% { transform: translateX(120%); }
-    }
-
-    .ticket-main {
-      position: relative;
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 20px 18px 18px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .ticket-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 10px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: rgba(255, 224, 166, 0.82);
-    }
-    .ticket-no {
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 218, 152, 0.38);
-      background: rgba(255, 214, 148, 0.08);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.08em;
-    }
-    .ticket-title {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      line-height: 1.25;
-      background: linear-gradient(90deg, #fff6df, #ffd5e8, #ffe094);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .ticket-route {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #fff2df;
-    }
-    .ticket-route-line {
-      flex: 1;
-      height: 1px;
-      background: repeating-linear-gradient(90deg, rgba(255, 218, 152, 0.72) 0 5px, transparent 5px 9px);
-      position: relative;
-    }
-    .ticket-route-star {
-      font-size: 12px;
-      color: #ffe094;
-      text-shadow: 0 0 8px rgba(255, 218, 132, 0.8);
-    }
-    .ticket-meta {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 218, 152, 0.18);
-    }
-    .ticket-meta-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .ticket-meta-label {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: rgba(246, 214, 232, 0.62);
-    }
-    .ticket-meta-val {
-      font-size: 12px;
-      font-weight: 600;
-      color: #ffe9be;
-      white-space: nowrap;
-    }
-
-    .ticket-stub {
-      position: relative;
-      flex: 0 0 108px;
-      border-left: 1.5px dashed rgba(255, 218, 152, 0.42);
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: linear-gradient(180deg, rgba(255, 214, 148, 0.10), rgba(255, 168, 212, 0.07));
-    }
-    .ticket-stub::before,
-    .ticket-stub::after {
-      content: '';
-      position: absolute;
-      left: -10px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #08040c;
-      border: 1.5px solid rgba(255, 218, 152, 0.46);
-    }
-    .ticket-stub::before { top: -10px; }
-    .ticket-stub::after { bottom: -10px; }
-
-    .ticket-stamp {
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 224, 156, 0.72);
-      background: radial-gradient(circle at 35% 30%, rgba(255, 232, 174, 0.24), rgba(255, 152, 200, 0.10));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      color: #fff2cc;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-align: center;
-      box-shadow: 0 0 18px rgba(255, 214, 142, 0.24);
-    }
-    .ticket-stamp small {
-      font-size: 7.5px;
-      font-weight: 500;
-      line-height: 1.1;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-      color: rgba(255, 226, 176, 0.84);
-    }
-    .ticket-barcode {
-      width: 68px;
-      height: 18px;
-      opacity: 0.72;
-      background: repeating-linear-gradient(
-        90deg,
-        #ffe7b8 0 2px, transparent 2px 4px,
-        #ffe7b8 4px 5px, transparent 5px 8px,
-        #ffe7b8 8px 11px, transparent 11px 13px
-      );
-      border-radius: 2px;
-    }
-    .ticket-hint {
-      margin-top: 14px;
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      color: rgba(255, 236, 206, 0.78);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
-    }
-    @media (max-width: 440px) {
-      .ticket-main { padding: 16px 12px 15px 15px; gap: 10px; }
-      .ticket-title { font-size: 19px; }
-      .ticket-route { font-size: 13px; }
-      .ticket-stub { flex: 0 0 88px; padding: 14px 8px; }
-      .ticket-stamp { width: 54px; height: 54px; font-size: 11px; }
-      .ticket-barcode { width: 56px; height: 15px; }
-    }
 
     /* Sleek Vertical Drag-to-Zoom Control Rail */
     #zoom-dock {
@@ -1383,51 +1115,8 @@
     <p id="scene-loading" role="status">正在打开圣诞树…</p>
     <button id="open-gift" type="button" class="pill-btn" hidden>打开礼盒</button>
     <button id="santa-photo-gift" type="button" aria-label="拆开圣诞老人的礼物" aria-haspopup="dialog" aria-controls="photo-lightbox" hidden></button>
-    <button id="sleigh-ticket" type="button" aria-label="打开圣诞车票" aria-haspopup="dialog" aria-controls="reply-dialog" hidden>
-      ✦ 圣诞车票<time></time>
-    </button>
     <button id="snow-seat-action" type="button" class="pill-btn" aria-haspopup="dialog" hidden>一起看雪</button>
     <span id="snow-people-status" class="snow-people-status" role="status"></span>
-    <div id="ticket-overlay" role="dialog" aria-modal="true" aria-label="星河圣诞专列车票">
-      <button id="ticket-card" type="button" class="ticket-card">
-        <span class="ticket-main">
-          <span class="ticket-top">
-            <span>STARLIGHT EXPRESS</span>
-            <span class="ticket-no">NO. 1225</span>
-          </span>
-          <span class="ticket-title">星河圣诞专列</span>
-          <span class="ticket-route">
-            <span>冬夜星河</span>
-            <span class="ticket-route-line" aria-hidden="true"></span>
-            <span class="ticket-route-star" aria-hidden="true">✦</span>
-            <span class="ticket-route-line" aria-hidden="true"></span>
-            <span>圣诞树</span>
-          </span>
-          <span class="ticket-meta">
-            <span class="ticket-meta-item">
-              <span class="ticket-meta-label">日期</span>
-              <span class="ticket-meta-val">DEC 25</span>
-            </span>
-            <span class="ticket-meta-item">
-              <span class="ticket-meta-label">席位</span>
-              <span class="ticket-meta-val">星光头等座</span>
-            </span>
-            <span class="ticket-meta-item">
-              <span class="ticket-meta-label">车次</span>
-              <span class="ticket-meta-val">XMAS-1225</span>
-            </span>
-          </span>
-        </span>
-        <span class="ticket-stub">
-          <span class="ticket-stamp">
-            <span>检票</span>
-            <small>ADMIT ONE</small>
-          </span>
-          <span class="ticket-barcode" aria-hidden="true"></span>
-        </span>
-      </button>
-      <p class="ticket-hint">轻触车票 · 检票开启圣诞树</p>
-    </div>
     <div id="firework-photo-status" hidden>
       <p id="firework-photo-message" role="status"></p>
       <button id="firework-photo-retry" type="button" class="pill-btn" hidden>重试加载照片</button>
@@ -1638,10 +1327,10 @@
         <h2 id="reply-title" class="share-title">圣诞祝福</h2>
         <button id="btn-reply-close" type="button" class="share-close" aria-label="关闭祝福语">&times;</button>
       </div>
-      <div class="reply-ticket-paper">
-        <time id="reply-ticket-date"></time>
-        <p id="reply-ticket-message" hidden></p>
-        <p id="reply-ticket-signature" hidden></p>
+      <div class="reply-letter-paper">
+        <time id="reply-letter-date"></time>
+        <p id="reply-letter-message" hidden></p>
+        <p id="reply-letter-signature" hidden></p>
       </div>
     </div>
   </div>
@@ -1850,6 +1539,7 @@
 
       const EMBEDDED_PRESET = /*__EMBEDDED_TREE_CONFIG_START__*/null/*__EMBEDDED_TREE_CONFIG_END__*/;
       if (EMBEDDED_PRESET && typeof EMBEDDED_PRESET === 'object') {
+        if (!params.has('sit') && EMBEDDED_PRESET.sit) snowNames = readSnowNames(EMBEDDED_PRESET.sit);
         if (EMBEDDED_PRESET.msg) greetingText = String(EMBEDDED_PRESET.msg).trim().slice(0, 36);
         if (EMBEDDED_PRESET.from) greetingFrom = String(EMBEDDED_PRESET.from).trim().slice(0, 16);
         if (EMBEDDED_PRESET.theme && PALETTES[EMBEDDED_PRESET.theme]) activeThemeKey = EMBEDDED_PRESET.theme;
@@ -1878,7 +1568,10 @@
           if (np === 'tl' || np === 'tr') greetingNamePos = np;
         }
       } catch (_) {}
-      if (snowNames.length === 3) showSnow = true;
+      if (snowNames.length === 3) {
+        showSnow = true;
+        snowArrival = { person: 3, at: null };
+      }
       updatePageTitle();
 
       let greetingOpen = false;
@@ -1957,8 +1650,8 @@
 
       // Realistic Multi-Layer 3D Falling Snowflakes (6 Crystal Variants + Tumble Rotation + Wind Flutter)
       const snowflakes = [];
-      for (let i = 0; i < 270; i++) {
-        const layer = i < 36 ? 2 : (i < 166 ? 1 : 0); // 2=close bokeh foreground, 1=mid detailed 6-point crystals, 0=far crisp snow motes
+      for (let i = 0; i < 430; i++) {
+        const layer = i < 46 ? 2 : (i < 246 ? 1 : 0); // 2=close bokeh foreground, 1=mid detailed 6-point crystals, 0=far crisp snow motes
         const spriteIdx = layer === 2
           ? (i % 3 === 0 ? 4 : (i % 3)) // close foreground: soft bokeh crystal + large crisp dendrites
           : (layer === 1 ? (i % 4) : (i % 4 === 0 ? 3 : 5)); // mid: 3 dendrites + fluffy tuft; far: tiny crisp motes & tufts
@@ -2868,6 +2561,8 @@
         santaWindWisps.length = 0;
         santaTrailSparks.length = 0;
         santaCycleElapsed = 0;
+        snowScootAt = snowDialogAt = null;
+        snowArrival = snowNames.length === 3 ? { person: 3, at: null } : null;
         clearSantaPhotoGift();
         hasClickedStar = false;
         hintOpacity = 1;
@@ -2891,27 +2586,6 @@
         unlockAudio();
       }
       openGiftButton.addEventListener('click', triggerGiftOpenNow);
-
-      const ticketOverlay = document.getElementById('ticket-overlay');
-      const ticketCard = document.getElementById('ticket-card');
-      let ticketOpen = Boolean(ticketOverlay && !ticketOverlay.hidden);
-      function dismissTicketAndEnter() {
-        if (!ticketOpen) return;
-        ticketOpen = false;
-        if (ticketOverlay) {
-          ticketOverlay.classList.add('is-opening');
-          setTimeout(() => { ticketOverlay.hidden = true; }, 420);
-        }
-        triggerGiftOpenNow();
-      }
-      if (ticketCard) {
-        ticketCard.addEventListener('click', dismissTicketAndEnter);
-      }
-      if (ticketOverlay) {
-        ticketOverlay.addEventListener('click', (e) => {
-          if (e.target === ticketOverlay) dismissTicketAndEnter();
-        });
-      }
 
       function isPointOnGiftBox(x, y) {
         if (!lastGiftScreen.visible) return false;
@@ -3037,10 +2711,6 @@
       }
 
       function positionOpenGiftButton() {
-        if (ticketOpen) {
-          openGiftButton.hidden = true;
-          return;
-        }
         const anchor = lastGiftScreen.visible
           ? projectWorld(0, GIFT_FLOOR_Y + GIFT_BOX_H + 0.24, 0)
           : null;
@@ -5062,10 +4732,6 @@
       const SANTA_PAUSE_DURATION = 5.5;
       let santaDirection = 1; // 1 = left-to-right, -1 = right-to-left
       let santaPassCount = 0;
-      const sleighTicketBtn = document.getElementById('sleigh-ticket');
-      const sleighTicketTime = sleighTicketBtn.querySelector('time');
-      let sleighTicket = null;
-      let sleighTicketDropped = false;
       const santaPhotoGiftBtn = document.getElementById('santa-photo-gift');
       let santaPhotoGift = null;
       let autoPhotoGiftDropped = false;
@@ -5136,55 +4802,6 @@
         spawnGiftOrnamentBurst(x, y);
         openPhotoLightbox(0, { x, y });
         btnLbClose.focus();
-      });
-
-      function localTicketDate() {
-        const today = new Date();
-        const pad = (part) => String(part).padStart(2, '0');
-        return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-      }
-
-      function dropSleighTicket(x, y) {
-        if (sleighTicketDropped || !replyDialog.hidden) return;
-        const date = localTicketDate();
-        sleighTicket = {
-          fromX: clamp01(x / width), fromY: clamp01(y / height),
-          toX: (santaPhotoGift?.x ?? x) < width * 0.52 ? 0.73 : 0.27,
-          age: 0, date
-        };
-        sleighTicketTime.dateTime = date;
-        sleighTicketTime.textContent = date.replace(/-/g, '.');
-        sleighTicketDropped = true;
-      }
-
-      function updateSleighTicket(dt) {
-        if (!sleighTicket) return;
-        const ticket = sleighTicket;
-        ticket.age += dt;
-        const p = replyReducedMotion.matches ? 1 : clamp01(ticket.age / 1.65);
-        const settle = smoothstepJS(0, 1, p);
-        const x = width * (ticket.fromX + (ticket.toX - ticket.fromX) * settle);
-        const y = height * (ticket.fromY + (0.72 - ticket.fromY) * (0.38 * p + 0.62 * p * p));
-        const sway = Math.sin(p * Math.PI * 5) * (1 - p);
-        const dropX = Math.max(58, Math.min(width - 58, x + sway * 18));
-        const dockY = toolsVisible ? dock.getBoundingClientRect().top - 30 : height - 50;
-        const dropY = Math.max(115, Math.min(dockY, y));
-        const transform = `translate(${dropX.toFixed(1)}px, ${dropY.toFixed(1)}px) translate(-50%, -50%) rotate(${(sway * 14).toFixed(1)}deg)`;
-        if (sleighTicketBtn.style.transform !== transform) sleighTicketBtn.style.transform = transform;
-        sleighTicketBtn.hidden = false;
-      }
-
-      sleighTicketBtn.addEventListener('click', () => {
-        if (!sleighTicket) return;
-        if (sharedPhotoState === 'loading') {
-          showToast('祝福语正在加载…');
-          return;
-        }
-        const { date } = sleighTicket;
-        sleighTicket = null;
-        sleighTicketBtn.hidden = true;
-        playPhotoOpenSfx();
-        openReplyCard(date);
       });
 
       const santaSprites = [
@@ -5464,10 +5081,6 @@
 
         // Record smooth trajectory points for the glowing flight-streak ribbons behind sleigh
         const sleighBobCur = Math.sin(elapsed * 3.6) * 1.4;
-        if (!sleighTicketDropped && p >= 0.39 && p <= 0.69 && vis > 0.65) {
-          const ticketOrigin = toScreen(-70, 8);
-          if (ticketOrigin.x > 25 && ticketOrigin.x < width - 25) dropSleighTicket(ticketOrigin.x, ticketOrigin.y);
-        }
         if (!autoPhotoGiftDropped && p >= 0.57 && p <= 0.79 && vis > 0.65) {
           const photoGiftOrigin = toScreen(-70, 8);
           if (photoGiftOrigin.x > 26 && photoGiftOrigin.x < width - 26) {
@@ -5698,7 +5311,6 @@
         const oy = santaHitRect ? santaHitRect.sackY : clickY;
         const sc = santaHitRect ? santaHitRect.scale : 1.0;
         const dir = santaHitRect ? santaHitRect.dir : 1;
-        dropSleighTicket(ox, oy);
 
         // Festive golden starburst right out of Santa's gift sack
         const burstColors = ['#fff5cc', '#ffd166', '#ff8ec7', '#7ce7ff', '#ffffff'];
@@ -5884,6 +5496,17 @@
       const reduceSnowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       const SNOW_PERSON_PIVOTS = [0, -0.155, 0.075, -0.155];
       const SNOW_PAT_TIMES = [0.66, 0.89];
+      const SNOW_MAKE_ROOM_SECONDS = 1.18;
+
+      function frameSnowSeats(showRun = true) {
+        rotY = SNOW_VIEW_ANGLE;
+        velY = 0;
+        targetPanX = targetPanY = 0;
+        if (showRun && !reduceSnowMotion.matches) {
+          targetRotX = 0.20;
+          targetCamDist = DEFAULT_CAM_DIST * 1.06;
+        }
+      }
 
       function updateSnowPeople() {
         snowPeopleStatus.textContent = snowNames.length ? `树下看雪：${snowNames.join('、')}` : '';
@@ -5900,6 +5523,10 @@
       function closeSnowSeatDialog() {
         snowSeatDialog.hidden = true;
         snowScootAt = null;
+        if (snowArrival?.person === 3 && !reduceSnowMotion.matches) {
+          snowSeatAction.hidden = true;
+          return;
+        }
         snowSeatAction.hidden = false;
         snowSeatAction.focus();
       }
@@ -5911,12 +5538,10 @@
           return;
         }
         if (snowNames.length === 2) {
-          rotY = SNOW_VIEW_ANGLE;
-          velY = 0;
-          targetPanX = targetPanY = 0;
+          frameSnowSeats();
           snowScootAt = elapsed;
           if (!reduceSnowMotion.matches) {
-            snowDialogAt = elapsed + 1.18;
+            snowDialogAt = elapsed + SNOW_MAKE_ROOM_SECONDS;
             snowSeatAction.hidden = true;
             return;
           }
@@ -5949,12 +5574,9 @@
         snowNames = [...snowNames, name];
         joinedSnowHere = true;
         snowArrival = { person: snowNames.length, at: elapsed };
-        rotY = SNOW_VIEW_ANGLE;
-        velY = 0;
-        targetPanX = targetPanY = 0;
+        frameSnowSeats(snowNames.length === 3);
         if (snowNames.length === 3) {
           showSnow = true;
-          if (!reduceSnowMotion.matches) targetCamDist = Math.max(targetCamDist, DEFAULT_CAM_DIST * 1.06);
           updateControlsUI();
         }
         updateSnowPeople();
@@ -6007,21 +5629,21 @@
         // Volumetric anatomical capsules & spheres (local trunk-tangent frame: x=right, y=up from floor, z=outward from trunk)
         const parts = [
           // --- Person 1 (Left, slightly taller, leaning comfortably back against trunk, gazing upward) ---
-          { kind: 'cap', p: 1, a: [-0.21, 0.06, 0.42], b: [-0.25, 0.22, 0.63], r0: 0.056, r1: 0.048, role: 'body' }, // left thigh (bent up)
-          { kind: 'cap', p: 1, a: [-0.25, 0.22, 0.63], b: [-0.23, 0.045, 0.76], r0: 0.044, r1: 0.036, role: 'body' }, // left calf
-          { kind: 'cap', p: 1, a: [-0.23, 0.04, 0.76], b: [-0.23, 0.04, 0.83], r0: 0.038, r1: 0.034, role: 'boot' }, // left boot
-          { kind: 'cap', p: 1, a: [-0.11, 0.06, 0.42], b: [-0.10, 0.12, 0.65], r0: 0.054, r1: 0.045, role: 'body' }, // right thigh (relaxed)
-          { kind: 'cap', p: 1, a: [-0.10, 0.12, 0.65], b: [-0.08, 0.045, 0.80], r0: 0.042, r1: 0.035, role: 'body' }, // right calf
-          { kind: 'cap', p: 1, a: [-0.08, 0.04, 0.80], b: [-0.07, 0.04, 0.87], r0: 0.036, r1: 0.032, role: 'boot' }, // right boot
-          { kind: 'cap', p: 1, a: [-0.17, 0.07, 0.40], b: [-0.16, 0.22, 0.32], r0: 0.106, r1: 0.095, role: 'coat' }, // lower coat/hips
-          { kind: 'cap', p: 1, a: [-0.16, 0.21, 0.32], b: [-0.155, 0.36, 0.25], r0: 0.095, r1: 0.086, role: 'coat' }, // upper torso leaning on trunk
-          { kind: 'cap', p: 1, a: [-0.24, 0.34, 0.26], b: [-0.28, 0.22, 0.44], r0: 0.038, r1: 0.032, role: 'body' }, // left upper arm
-          { kind: 'cap', p: 1, a: [-0.28, 0.22, 0.44], b: [-0.24, 0.24, 0.61], r0: 0.031, r1: 0.026, role: 'body' }, // left forearm resting on knee
-          { kind: 'cap', p: 1, a: [-0.07, 0.33, 0.26], b: [-0.05, 0.21, 0.36], r0: 0.036, r1: 0.030, role: 'body' }, // right upper arm
-          { kind: 'cap', p: 1, a: [-0.05, 0.21, 0.36], b: [-0.01, 0.16, 0.47], r0: 0.029, r1: 0.025, role: 'body' }, // right forearm holding hand
-          { kind: 'cap', p: 1, a: [-0.20, 0.388, 0.27], b: [-0.11, 0.388, 0.27], r0: 0.044, r1: 0.044, role: 'scarf' }, // scarf wrap
-          { kind: 'scarfTail', p: 1, pts: [[-0.19, 0.37, 0.31], [-0.23, 0.29, 0.37], [-0.26, 0.20, 0.40]], r0: 0.030, r1: 0.020, swaySign: -1 },
-          { kind: 'head', p: 1, c: [-0.155, 0.498, 0.278], r: 0.093, chin: [-0.15, 0.482, 0.365], crown: [-0.16, 0.580, 0.228], beanie: false },
+          { kind: 'cap', p: 1, bone: 'thighR', a: [-0.21, 0.06, 0.42], b: [-0.25, 0.22, 0.63], r0: 0.056, r1: 0.048, role: 'body' }, // left thigh (bent up)
+          { kind: 'cap', p: 1, bone: 'calfR', a: [-0.25, 0.22, 0.63], b: [-0.23, 0.045, 0.76], r0: 0.044, r1: 0.036, role: 'body' }, // left calf
+          { kind: 'cap', p: 1, bone: 'bootR', a: [-0.23, 0.04, 0.76], b: [-0.23, 0.04, 0.83], r0: 0.038, r1: 0.034, role: 'boot' }, // left boot
+          { kind: 'cap', p: 1, bone: 'thighL', a: [-0.11, 0.06, 0.42], b: [-0.10, 0.12, 0.65], r0: 0.054, r1: 0.045, role: 'body' }, // right thigh (relaxed)
+          { kind: 'cap', p: 1, bone: 'calfL', a: [-0.10, 0.12, 0.65], b: [-0.08, 0.045, 0.80], r0: 0.042, r1: 0.035, role: 'body' }, // right calf
+          { kind: 'cap', p: 1, bone: 'bootL', a: [-0.08, 0.04, 0.80], b: [-0.07, 0.04, 0.87], r0: 0.036, r1: 0.032, role: 'boot' }, // right boot
+          { kind: 'cap', p: 1, bone: 'coat', a: [-0.17, 0.07, 0.40], b: [-0.16, 0.22, 0.32], r0: 0.106, r1: 0.095, role: 'coat' }, // lower coat/hips
+          { kind: 'cap', p: 1, bone: 'chest', a: [-0.16, 0.21, 0.32], b: [-0.155, 0.36, 0.25], r0: 0.095, r1: 0.086, role: 'coat' }, // upper torso leaning on trunk
+          { kind: 'cap', p: 1, bone: 'armR', a: [-0.24, 0.34, 0.26], b: [-0.28, 0.22, 0.44], r0: 0.038, r1: 0.032, role: 'body' }, // left upper arm
+          { kind: 'cap', p: 1, bone: 'forearmR', a: [-0.28, 0.22, 0.44], b: [-0.24, 0.24, 0.61], r0: 0.031, r1: 0.026, role: 'body' }, // left forearm resting on knee
+          { kind: 'cap', p: 1, bone: 'armL', a: [-0.07, 0.33, 0.26], b: [-0.05, 0.21, 0.36], r0: 0.036, r1: 0.030, role: 'body' }, // right upper arm
+          { kind: 'cap', p: 1, bone: 'forearmL', a: [-0.05, 0.21, 0.36], b: [-0.01, 0.16, 0.47], r0: 0.029, r1: 0.025, role: 'body' }, // right forearm holding hand
+          { kind: 'cap', p: 1, bone: 'scarf', a: [-0.20, 0.388, 0.27], b: [-0.11, 0.388, 0.27], r0: 0.044, r1: 0.044, role: 'scarf' }, // scarf wrap
+          { kind: 'scarfTail', p: 1, bone: 'tail', pts: [[-0.19, 0.37, 0.31], [-0.23, 0.29, 0.37], [-0.26, 0.20, 0.40]], r0: 0.030, r1: 0.020, swaySign: -1 },
+          { kind: 'head', p: 1, bone: 'head', c: [-0.155, 0.498, 0.278], r: 0.093, chin: [-0.15, 0.482, 0.365], crown: [-0.16, 0.580, 0.228], beanie: false },
 
           // --- Person 2 (Right, slightly petite, snuggled close, head tilted up, right hand softly pointing at stars) ---
           { kind: 'cap', p: 2, a: [0.10, 0.055, 0.43], b: [0.11, 0.18, 0.63], r0: 0.050, r1: 0.042, role: 'body' }, // left thigh
@@ -6045,10 +5667,11 @@
         const dots = [];
         let person = 0;
         let pattingArm = false;
-        const addDot = (x, y, z, col, sz, al, sway = 0, scatterScale = 1) => {
+        let bone;
+        const addDot = (x, y, z, col, sz, al, sway = 0, scatterScale = 1, along = 0) => {
           const ang = rnd() * Math.PI * 2;
           dots.push({
-            x, y, z, col, sz, al, sway, p: person, pattingArm,
+            x, y, z, col, sz, al, sway, p: person, pattingArm, bone, along,
             ph: rnd() * Math.PI * 2,
             tw: 1.8 + rnd() * 2.8,
             dx: Math.cos(ang) * (0.45 + rnd() * 1.1) * scatterScale,
@@ -6069,13 +5692,14 @@
             const oz = Math.sin(phi) * rad;
             const oy = rimTopBias ? Math.abs(Math.sin(phi)) * rad * 0.45 : (rnd() - 0.5) * rad * 0.35;
             const isGlint = (i % 13 === 0);
-            addDot(cx + ox, cy + oy, cz + oz, isGlint ? 3 : col, isGlint ? sz * 1.35 : sz, al);
+            addDot(cx + ox, cy + oy, cz + oz, isGlint ? 3 : col, isGlint ? sz * 1.35 : sz, al, 0, 1, t);
           }
         };
 
         for (let i = 0; i < parts.length; i++) {
           const pt = parts[i];
           person = pt.p;
+          bone = pt.bone;
           pattingArm = pt.p === 2 && pt.kind === 'cap' && pt.b[0] > 0.25;
           if (pattingArm) pt.pattingArm = true;
           if (pt.kind === 'cap') {
@@ -6093,7 +5717,7 @@
                   p0[0] + (p1[0] - p0[0]) * u + (rnd() - 0.5) * 0.025,
                   p0[1] + (p1[1] - p0[1]) * u + (rnd() - 0.5) * 0.020,
                   p0[2] + (p1[2] - p0[2]) * u + (rnd() - 0.5) * 0.025,
-                  j === 8 ? 3 : 1, j === 8 ? 1.28 : 0.96, 0.94, sway
+                  j === 8 ? 3 : 1, j === 8 ? 1.28 : 0.96, 0.94, sway, 1, s + u
                 );
               }
             }
@@ -6110,7 +5734,7 @@
               addDot(pt.c[0] + rx, pt.c[1] + ry, pt.c[2] + rz, isCrownRim ? (k % 6 === 0 ? 3 : 2) : 0, isCrownRim ? 0.98 : 0.76, isCrownRim ? 0.90 : 0.58);
             }
             // Upturned chin/face starlight edge
-            addDot(pt.chin[0], pt.chin[1], pt.chin[2], 2, 1.05, 0.88);
+            addDot(pt.chin[0], pt.chin[1], pt.chin[2], 2, 1.05, 0.88, 0, 1, 1);
             if (pt.beanie) {
               // Cute glowing winter beanie pom-pom
               for (let k = 0; k < 10; k++) {
@@ -6167,6 +5791,144 @@
         });
       }
 
+      // The first two people make room. The last friend approaches on the snow plane.
+      const SNOW_RUN_SECONDS = 3.25;
+      const SNOW_SIT_SECONDS = 0.95;
+      const SNOW_STEPS = 12;
+
+      function thirdFriendPose(age, seat) {
+        const step = Math.min(SNOW_STEPS, age * SNOW_STEPS / SNOW_RUN_SECONDS);
+        const sit = smoothstepJS(SNOW_RUN_SECONDS, SNOW_RUN_SECONDS + SNOW_SIT_SECONDS, age);
+        const speed = 1 - smoothstepJS(SNOW_STEPS - 3, SNOW_STEPS, step);
+        const lean = Math.sin(sit * Math.PI);
+        // Stay clear of the right edge and the zoom rail on narrow displays.
+        const aspect = width / height;
+        const reach = aspect < 0.85 ? 4.32 * Math.min(1, aspect / 0.435) : Math.min(5.7, 3.3 + 2 * aspect);
+        const spread = reach - (toolsVisible && aspect < 1 ? Math.min(1.25, 340 / width) : 0);
+
+        // Integrate a constant speed followed by a three-step deceleration.
+        function path(at) {
+          const left = Math.max(0, SNOW_STEPS - at);
+          const u = (left < 3 ? left * left / 6 : left - 1.5) / (SNOW_STEPS - 1.5);
+          const turn = 1 - smoothstepJS(SNOW_STEPS - 2.2, SNOW_STEPS, at);
+          const yaw = -Math.atan2(spread + 0.95 * Math.cos(u * Math.PI), 6.95) * turn;
+          return {
+            x: seat + spread * u + 0.30 * Math.sin(u * Math.PI), z: 0.63 - 6.95 * u,
+            sin: Math.sin(yaw), cos: Math.cos(yaw)
+          };
+        }
+        const root = path(step);
+        const hipY = 0.448 - (0.036 + 0.037 * Math.cos(2 * Math.PI * (step - 0.24))) * speed;
+        const point = (side, y, forward) => [
+          root.x + side * root.cos + forward * root.sin, hipY + y,
+          root.z - side * root.sin + forward * root.cos
+        ];
+        const plant = (beat, side) => {
+          const contact = path(beat + 0.24);
+          return [contact.x + 0.059 * side * contact.cos, 0.04, contact.z - 0.059 * side * contact.sin];
+        };
+        const bones = {};
+        const stride = Math.cos(Math.PI * step) * speed;
+        const pitch = 0.065 * speed + lean * 0.16;
+        const waist = point(0, 0.135, pitch * 0.35);
+        const neck = point(0, 0.293, pitch);
+        bones.coat = [point(0, 0, 0), waist];
+        bones.chest = [waist, point(0, 0.266, pitch)];
+        bones.head = [point(0, 0.40, pitch + 0.028), point(0, 0.38, pitch + 0.112), point(0, 0.48, pitch)];
+        bones.scarf = [point(-0.051, 0.295, pitch), point(0.051, 0.295, pitch)];
+        const ripple = Math.sin(step * Math.PI * 1.3) * speed;
+        bones.tail = [neck, point(0.074, 0.21 + speed * 0.075, pitch - 0.16 * speed),
+          point(0.126, 0.105 + 0.19 * speed + 0.036 * ripple, pitch - 0.35 * speed)];
+
+        for (const side of [1, -1]) {
+          const suffix = side === 1 ? 'R' : 'L';
+          const phase = (step + (side === 1 ? 0 : 1)) % 2;
+          const beat = step - phase;
+          const hip = point(0.052 * side, 0, 0);
+          // Hold the boot on its footprint, then swing it to the next contact.
+          const takeoff = plant(beat, side), landing = plant(beat + 2, side);
+          const swing = clamp01((phase - 0.48) / 1.52);
+          const advance = smoothstepJS(0, 1, swing);
+          const lift = (0.17 + 0.072 * Math.cos(Math.PI * swing)) * Math.sin(Math.PI * swing) * speed;
+          const ankle = takeoff.map((v, i) => v + (landing[i] - v) * advance);
+          ankle[1] += lift;
+          const toe = [ankle[0] + 0.08 * root.sin, ankle[1] - lift * 0.25, ankle[2] + 0.08 * root.cos];
+
+          // Solve a two-segment knee in the direction of travel.
+          const leg = ankle.map((v, i) => v - hip[i]);
+          const span = Math.hypot(...leg);
+          const along = (leg[0] * root.sin + leg[2] * root.cos) / (span * span);
+          const bend = [root.sin - leg[0] * along, -leg[1] * along, root.cos - leg[2] * along];
+          const k = Math.sqrt(Math.max(0, 0.221 ** 2 - span ** 2 / 4)) / Math.max(0.001, Math.hypot(...bend));
+          const knee = hip.map((v, i) => v + leg[i] * 0.5 + k * bend[i]);
+          bones['thigh' + suffix] = [hip, knee];
+          bones['calf' + suffix] = [knee, ankle];
+          bones['boot' + suffix] = [ankle, toe];
+
+          // The opposite arm leads each stride. Relax the elbows at the seat.
+          const armAngle = -side * stride * 0.88 - 0.25 * speed;
+          const forearmAngle = armAngle + 0.24 + 1.37 * speed;
+          const shoulder = point(0.083 * side, 0.251, pitch);
+          const elbowY = 0.251 - 0.155 * Math.cos(armAngle);
+          const elbowZ = pitch + 0.155 * Math.sin(armAngle);
+          const elbow = point(0.127 * side, elbowY, elbowZ);
+          const hand = point(0.105 * side, elbowY - 0.146 * Math.cos(forearmAngle), elbowZ + 0.146 * Math.sin(forearmAngle));
+          bones['arm' + suffix] = [shoulder, elbow];
+          bones['forearm' + suffix] = [elbow, hand];
+        }
+
+        // Displace every joint from its existing seated position. The same offsets
+        // move the grains attached to that limb and vanish exactly at the last frame.
+        const offsets = {};
+        for (const part of COUPLE_MODEL.snowParts) {
+          if (part.p !== 3) continue;
+          const rest = part.pts || (part.a ? [part.a, part.b] : [part.c, part.chin, part.crown]);
+          offsets[part.bone] = rest.map(([x, y, z], i) => {
+            const target = bones[part.bone][i];
+            return [(target[0] - seat + x - SNOW_PERSON_PIVOTS[3]) * (1 - sit),
+              (target[1] - y * 0.90) * (1 - sit), (target[2] - z) * (1 - sit)];
+          });
+        }
+        return { offsets, root, step, sit, plant };
+      }
+
+      function drawSnowFootsteps(ctx, runner, project, alpha) {
+        ctx.save();
+        const { root, step, sit, plant } = runner;
+        const ground = project(root.x, 0, root.z, 0);
+        if (ground) {
+          const radius = ground.pxPerUnit * 0.20;
+          ctx.globalAlpha = alpha * (1 - sit);
+          // Keep the moving silhouette legible against the dense tree lights.
+          const center = project(root.x, 0.43, root.z, 0);
+          if (center) {
+            const shade = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, 3.8 * radius);
+            shade.addColorStop(0, 'rgba(7, 3, 20, 0.8)');
+            shade.addColorStop(1, 'rgba(7, 3, 20, 0)');
+            ctx.fillStyle = shade;
+            ctx.fillRect(center.x - 4 * radius, center.y - 4 * radius, 8 * radius, 8 * radius);
+          }
+          ctx.fillStyle = 'rgba(255, 222, 160, 0.22)';
+          ctx.beginPath();
+          ctx.ellipse(ground.x, ground.y, radius, radius * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'lighter';
+        for (let beat = Math.max(0, Math.ceil(step - 3)); beat <= step && beat < SNOW_STEPS; beat++) {
+          const u = (step - beat) / 3;
+          const side = beat % 2 ? -1 : 1;
+          const [x, , z] = plant(beat, side);
+          ctx.globalAlpha = alpha * (1 - u) * (1 - sit);
+          for (let i = 0; i < 7; i++) {
+            const p = project(x + (i - 3) * u * 0.066, 0.016 + (0.08 + (i % 3) * 0.04) * Math.sin(Math.PI * u), z - 0.17 * u, 0);
+            if (!p) continue;
+            const r = Math.max(1.4, 3.6 * p.scale * (1 - u));
+            ctx.drawImage(santaSprites[i % 2 ? 0 : 2], p.x - r, p.y - r, 2 * r, 2 * r);
+          }
+        }
+        ctx.restore();
+      }
+
       function drawStargazerCouple(ctx, palette, dt, elapsed, curRevealH) {
         coupleHitRect = null;
         if (coupleGlowPulse > 0) coupleGlowPulse = Math.max(0, coupleGlowPulse - dt * 1.15);
@@ -6195,7 +5957,26 @@
           return;
         }
 
-        const seated = snowNames.length;
+        // A complete shared link replays the welcome after the gift opens.
+        // A local third join starts running immediately after submitting a nickname.
+        let runAge = Infinity;
+        let restoreSeatFocus = false;
+        if (snowArrival?.person === 3) {
+          if (!reduceSnowMotion.matches) {
+            if (snowArrival.at === null && !introActive && !scattered) {
+              frameSnowSeats();
+              snowScootAt = elapsed;
+              snowArrival.at = elapsed + SNOW_MAKE_ROOM_SECONDS;
+            }
+            runAge = snowArrival.at === null ? -Infinity : elapsed - snowArrival.at;
+          }
+          if (runAge >= SNOW_RUN_SECONDS + SNOW_SIT_SECONDS) {
+            restoreSeatFocus = joinedSnowHere && document.activeElement === document.body;
+            snowArrival = null;
+            snowScootAt = null;
+          }
+        }
+        const seated = runAge < 0 ? 2 : snowNames.length;
         const scootAge = snowScootAt === null ? -1 : elapsed - snowScootAt;
         const scoot = seated === 3 || (scootAge >= 0 && reduceSnowMotion.matches)
           ? 1 : smoothstepJS(0, 0.46, scootAge);
@@ -6203,9 +5984,10 @@
           : smoothstepJS(0.40, 0.60, scootAge) * (1 - smoothstepJS(0.99, 1.16, scootAge));
         const pat = SNOW_PAT_TIMES.reduce((strength, beat) =>
           Math.max(strength, 1 - Math.abs(scootAge - beat) / 0.10), 0);
-        const arrival = !snowArrival || reduceSnowMotion.matches ? 1
+        const arrival = !snowArrival || snowArrival.person === 3 || reduceSnowMotion.matches ? 1
           : smoothstepJS(0, 0.80, elapsed - snowArrival.at);
         const seatX = [0, -0.18 - 0.15 * scoot, 0.16 - 0.17 * scoot, 0.33];
+        const runner = snowArrival?.person === 3 && runAge >= 0 ? thirdFriendPose(runAge, seatX[3]) : null;
         const aspect = width / Math.max(1, height);
         const fovScale = getFovScale(aspect);
         const sprites = getOrnamentSprites(activeThemeKey);
@@ -6222,16 +6004,24 @@
           ? 'rgba(255, 96, 122,'
           : (activeThemeKey === 'icegalaxy' ? 'rgba(130, 214, 255,' : 'rgba(255, 134, 198,');
 
-        function projLocal(lx, ly, lz, pIdx) {
-          const b = pIdx === 2 ? breath2 : (pIdx ? breath1 : 0);
+        function projLocal(lx, ly, lz, pIdx, bone, along = 0) {
+          const breath = pIdx === 2 ? breath2 : (pIdx ? breath1 : 0);
           if (seated && pIdx) {
             const entering = snowArrival?.person === pIdx ? 1 - arrival : 0;
             const localX = lx - SNOW_PERSON_PIVOTS[pIdx];
             lx = seatX[pIdx] + (pIdx === 3 ? -localX : localX) + entering * 0.44;
             ly = ly * (pIdx === 3 ? 0.90 : 1) + entering * 0.12;
             lz += entering * 0.15;
+            if (pIdx === 3 && runner) {
+              const offsets = runner.offsets[bone];
+              const i = Math.min(Math.floor(along), offsets.length - 2);
+              const a = offsets[i], b = offsets[i + 1], f = along - i;
+              lx += a[0] + f * (b[0] - a[0]);
+              ly += a[1] + f * (b[1] - a[1]);
+              lz += a[2] + f * (b[2] - a[2]);
+            }
           }
-          const w = coupleLocalToWorld(lx, ly + b, lz);
+          const w = coupleLocalToWorld(lx, ly + breath, lz);
           const pr = projectWorld(w.wx, w.wy, w.wz);
           if (!pr) return null;
           pr.pxPerUnit = (fovScale * height * 0.5) / pr.viewZ;
@@ -6254,6 +6044,8 @@
           ctx.fill();
           ctx.restore();
         }
+
+        if (runner) drawSnowFootsteps(ctx, runner, projLocal, totalAlpha);
 
         // 1. Collect & painter-sort 3D anatomical silhouette parts back-to-front
         const drawList = [];
@@ -6281,8 +6073,8 @@
               ? (pt.role === 'point' ? patArmPoint(pt.b, 0.49, 0.08 - pat * 0.05, 0.62)
                 : patArmPoint(pt.b, 0.29, 0.19, 0.51))
               : pt.b;
-            const pa = projLocal(ax, ay, az, pt.p);
-            const pb = projLocal(bx, by, bz, pt.p);
+            const pa = projLocal(ax, ay, az, pt.p, pt.bone, 0);
+            const pb = projLocal(bx, by, bz, pt.p, pt.bone, 1);
             if (!pa || !pb) continue;
             const ra = Math.max(1.8, pt.r0 * pa.pxPerUnit);
             const rb = Math.max(1.6, pt.r1 * pb.pxPerUnit);
@@ -6290,15 +6082,15 @@
             trackBounds(pb.x, pb.y, rb);
             drawList.push({ kind: 'cap', viewZ: (pa.viewZ + pb.viewZ) * 0.5, pa, pb, ra, rb, role: pt.role, p: pt.p });
           } else if (pt.kind === 'scarfTail') {
-            const p0 = projLocal(pt.pts[0][0], pt.pts[0][1], pt.pts[0][2], pt.p);
-            const p1 = projLocal(pt.pts[1][0] + windWave * 0.55 * pt.swaySign, pt.pts[1][1], pt.pts[1][2] + Math.abs(windWave) * 0.35, pt.p);
-            const p2 = projLocal(pt.pts[2][0] + windWave * 1.15 * pt.swaySign, pt.pts[2][1] + Math.sin(elapsed * 2.4) * 0.008, pt.pts[2][2] + Math.abs(windWave) * 0.65, pt.p);
+            const p0 = projLocal(pt.pts[0][0], pt.pts[0][1], pt.pts[0][2], pt.p, pt.bone, 0);
+            const p1 = projLocal(pt.pts[1][0] + windWave * 0.55 * pt.swaySign, pt.pts[1][1], pt.pts[1][2] + Math.abs(windWave) * 0.35, pt.p, pt.bone, 1);
+            const p2 = projLocal(pt.pts[2][0] + windWave * 1.15 * pt.swaySign, pt.pts[2][1] + Math.sin(elapsed * 2.4) * 0.008, pt.pts[2][2] + Math.abs(windWave) * 0.65, pt.p, pt.bone, 2);
             if (!p0 || !p1 || !p2) continue;
             drawList.push({ kind: 'scarfTail', viewZ: (p0.viewZ + p1.viewZ + p2.viewZ) / 3, p0, p1, p2, r0: Math.max(1.5, pt.r0 * p0.pxPerUnit), p: pt.p });
           } else if (pt.kind === 'head') {
-            const pc = projLocal(pt.c[0], pt.c[1] + gazeNod * (pt.p === 1 ? 0.8 : 1.0), pt.c[2], pt.p);
-            const pChin = projLocal(pt.chin[0], pt.chin[1] + gazeNod * 1.25, pt.chin[2], pt.p);
-            const pCrown = projLocal(pt.crown[0], pt.crown[1] + gazeNod * 0.5, pt.crown[2], pt.p);
+            const pc = projLocal(pt.c[0], pt.c[1] + gazeNod * (pt.p === 1 ? 0.8 : 1.0), pt.c[2], pt.p, pt.bone, 0);
+            const pChin = projLocal(pt.chin[0], pt.chin[1] + gazeNod * 1.25, pt.chin[2], pt.p, pt.bone, 1);
+            const pCrown = projLocal(pt.crown[0], pt.crown[1] + gazeNod * 0.5, pt.crown[2], pt.p, pt.bone, 2);
             if (!pc || !pChin || !pCrown) continue;
             const rPx = Math.max(3.2, pt.r * pc.pxPerUnit);
             trackBounds(pc.x, pc.y, rPx * 1.3);
@@ -6411,7 +6203,7 @@
           const ly = d.y + (d.x < 0 ? breath1 : breath2) + d.dy * scatter;
           const lz = d.z + (d.sway ? Math.abs(windWave) * Math.abs(d.sway) * 0.55 : 0) + d.dz * scatter;
           let pr;
-          if (seated) pr = projLocal(lx, ly - (d.x < 0 ? breath1 : breath2), lz, d.p);
+          if (seated) pr = projLocal(lx, ly - (d.x < 0 ? breath1 : breath2), lz, d.p, d.bone, d.along);
           else {
             const w = coupleLocalToWorld(lx, ly, lz);
             pr = projectWorld(w.wx, w.wy, w.wz);
@@ -6498,14 +6290,15 @@
         const emptySeat = seated > 0 && seated < 3 && !joinedSnowHere;
         const emptyX = seated === 1 ? 0.20 : 0.42;
         const place = projLocal(emptySeat ? emptyX : 0.0, 0.03, 0.76, 0);
-        positionSnowSeatAction(!introActive && !scattered && morphProgress < 0.25 ? place : null);
+        positionSnowSeatAction(!introActive && !scattered && morphProgress < 0.25 && snowArrival?.person !== 3 ? place : null);
+        if (restoreSeatFocus && !snowSeatAction.hidden) snowSeatAction.focus();
         if (!seated) return;
 
         ctx.save();
         ctx.globalAlpha = totalAlpha;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 4;
         ctx.strokeStyle = 'rgba(15, 8, 20, 0.94)';
@@ -6513,7 +6306,7 @@
         const labelBounds = [];
         for (const part of parts) {
           if (part.kind !== 'head' || part.p > seated) continue;
-          const label = projLocal(part.c[0], part.c[1] + part.r + 0.055, part.c[2], part.p);
+          const label = projLocal(part.c[0], part.c[1] + part.r + 0.055, part.c[2], part.p, part.bone);
           if (!label) continue;
           const name = snowNames[part.p - 1];
           const labelWidth = Math.min(80, ctx.measureText(name).width);
@@ -7867,9 +7660,9 @@
       const PUBLIC_QR_IMAGE = PUBLIC_TREE_URL + 'wechat-qr.png';
       const replyDialog = document.getElementById('reply-dialog');
       const replyClose = document.getElementById('btn-reply-close');
-      const replyDate = document.getElementById('reply-ticket-date');
-      const replyCardMessage = document.getElementById('reply-ticket-message');
-      const replyCardSignature = document.getElementById('reply-ticket-signature');
+      const replyDate = document.getElementById('reply-letter-date');
+      const replyCardMessage = document.getElementById('reply-letter-message');
+      const replyCardSignature = document.getElementById('reply-letter-signature');
 
       function paintReplyCard(date, message, signature) {
         replyDate.dateTime = date;
@@ -8323,6 +8116,7 @@
           caption: p.caption || ''
         }));
         const preset = {
+          sit: snowNames.length ? bytesToBase64Url(new TextEncoder().encode(snowNames.join('\n'))) : '',
           msg: greetingText.trim() || 'Merry Christmas',
           from: greetingFrom,
           namePos: greetingNamePos,
@@ -8372,17 +8166,14 @@
         if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
         clone.querySelector('#btn-export-html').disabled = false;
         clone.querySelector('#open-gift').hidden = true;
-        clone.querySelector('#sleigh-ticket').hidden = true;
         clone.querySelector('#santa-photo-gift').hidden = true;
         clone.querySelector('#reply-dialog').hidden = true;
-        clone.querySelector('#reply-ticket-message').textContent = '';
-        clone.querySelector('#reply-ticket-signature').textContent = '';
+        clone.querySelector('#reply-letter-message').textContent = '';
+        clone.querySelector('#reply-letter-signature').textContent = '';
         clone.querySelector('#lightbox-frost').hidden = true;
         clone.querySelector('#frost-actions').hidden = true;
         clone.querySelector('#snow-seat-action').hidden = true;
         clone.querySelector('#snow-seat-dialog').hidden = true;
-        const ticketClone = clone.querySelector('#ticket-overlay');
-        if (ticketClone) { ticketClone.hidden = false; ticketClone.classList.remove('is-opening'); }
         clone.querySelector('#firework-photo-status').hidden = true;
         clone.querySelector('#firework-photo-retry').hidden = true;
         clone.querySelector('#firework-photo-message').textContent = '';
@@ -8951,7 +8742,6 @@
 
         drawSnow(fxCtx, dt, elapsed);
         drawSantaDroppedGifts(fxCtx, dt, elapsed, palette);
-        updateSleighTicket(dt);
         positionSantaPhotoGift();
         updateAndDrawFireworks(fxCtx, dt, elapsed, palette);
         drawGreeting(fxCtx, palette, dt, elapsed, greetingTriggered ? greetingRevealProg : 0, greetingBurstGlow);
