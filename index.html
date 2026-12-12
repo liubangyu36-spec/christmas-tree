@@ -1312,12 +1312,12 @@
   <div id="snow-seat-dialog" role="dialog" aria-modal="true" aria-labelledby="snow-seat-title" hidden>
     <form id="snow-seat-form" class="share-dialog">
       <div class="share-header">
-        <h2 id="snow-seat-title" class="share-title">来坐这儿</h2>
+        <h2 id="snow-seat-title" class="share-title">你的看雪昵称</h2>
         <button id="snow-seat-close" type="button" class="share-close" aria-label="关闭">&times;</button>
       </div>
       <label for="snow-seat-name">昵称（最多 6 字）</label>
       <input id="snow-seat-name" name="nickname" maxlength="6" required autocomplete="off" />
-      <button type="submit" name="seat-submit" class="pill-btn primary snow-seat-submit">坐下来</button>
+      <button type="submit" name="seat-submit" class="pill-btn primary snow-seat-submit">保存并分享</button>
     </form>
   </div>
 
@@ -1568,6 +1568,11 @@
           if (np === 'tl' || np === 'tr') greetingNamePos = np;
         }
       } catch (_) {}
+      let relayComplete = snowNames.length === 3;
+      if (!snowNames.length) snowNames = ['初雪'];
+      else if (!relayComplete) snowNames.push(snowNames.length === 1 ? '星光' : '冬冬');
+      joinedSnowHere = true;
+      if (snowNames.length === 2) snowArrival = {person:2, at:null};
       if (snowNames.length === 3) {
         showSnow = true;
         snowArrival = { person: 3, at: null };
@@ -2562,7 +2567,7 @@
         santaTrailSparks.length = 0;
         santaCycleElapsed = 0;
         snowScootAt = snowDialogAt = null;
-        snowArrival = snowNames.length === 3 ? { person: 3, at: null } : null;
+        snowArrival = snowNames.length > 1 ? {person:snowNames.length, at:null} : null;
         clearSantaPhotoGift();
         hasClickedStar = false;
         hintOpacity = 1;
@@ -4734,7 +4739,6 @@
       let santaPassCount = 0;
       const santaPhotoGiftBtn = document.getElementById('santa-photo-gift');
       let santaPhotoGift = null;
-      let autoPhotoGiftDropped = false;
 
       function removeSantaPhotoGift() {
         const index = santaDroppedGifts.indexOf(santaPhotoGift);
@@ -4745,7 +4749,6 @@
 
       function clearSantaPhotoGift() {
         removeSantaPhotoGift();
-        autoPhotoGiftDropped = false;
       }
 
       function makeSantaGift(x, y, scale, direction, spread, pal, kind) {
@@ -4782,7 +4785,6 @@
         const pal = SANTA_GIFT_PALETTES[Math.floor(Math.random() * SANTA_GIFT_PALETTES.length)];
         santaPhotoGift = makeSantaGift(x, y, scale, direction, (Math.random() - 0.5) * 0.78, pal, 'box');
         queueSantaGift(santaPhotoGift);
-        autoPhotoGiftDropped = true;
         polaroidRevealed = false;
         return true;
       }
@@ -5081,12 +5083,7 @@
 
         // Record smooth trajectory points for the glowing flight-streak ribbons behind sleigh
         const sleighBobCur = Math.sin(elapsed * 3.6) * 1.4;
-        if (!autoPhotoGiftDropped && p >= 0.57 && p <= 0.79 && vis > 0.65) {
-          const photoGiftOrigin = toScreen(-70, 8);
-          if (photoGiftOrigin.x > 26 && photoGiftOrigin.x < width - 26) {
-            dropSantaPhotoGift(photoGiftOrigin.x, photoGiftOrigin.y, scale, dir);
-          }
-        }
+
         const runnerTail = toScreen(-122, 23 + sleighBobCur);
         const midTail = toScreen(-120, 6 + sleighBobCur);
         const upperTail = toScreen(-118, -14 + sleighBobCur);
@@ -5516,7 +5513,7 @@
       function showSnowSeatDialog() {
         snowDialogAt = null;
         snowSeatDialog.hidden = false;
-        snowSeatName.value = '';
+        snowSeatName.value = snowNames[snowNames.length - 1];
         snowSeatName.setCustomValidity('');
         snowSeatName.focus();
       }
@@ -5531,23 +5528,12 @@
         snowSeatAction.focus();
       }
 
-      snowSeatAction.addEventListener('click', () => {
+      function shareRelay() {
         unlockAudio();
-        if (joinedSnowHere || snowNames.length === 3) {
-          openShareModal();
-          return;
-        }
-        if (snowNames.length === 2) {
-          frameSnowSeats();
-          snowScootAt = elapsed;
-          if (!reduceSnowMotion.matches) {
-            snowDialogAt = elapsed + SNOW_MAKE_ROOM_SECONDS;
-            snowSeatAction.hidden = true;
-            return;
-          }
-        }
-        showSnowSeatDialog();
-      });
+        if (relayComplete) openShareModal();
+        else showSnowSeatDialog();
+      }
+      snowSeatAction.addEventListener('click', shareRelay);
       snowSeatClose.addEventListener('click', closeSnowSeatDialog);
       snowSeatName.addEventListener('input', () => snowSeatName.setCustomValidity(''));
       snowSeatDialog.addEventListener('click', (event) => {
@@ -5564,33 +5550,24 @@
       });
       snowSeatForm.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (snowNames.length >= 3) return;
+        if (relayComplete) return;
         const name = normalizeSnowName(snowSeatName.value);
         if (!name) {
           snowSeatName.setCustomValidity('请填一个昵称');
           snowSeatName.reportValidity();
           return;
         }
-        snowNames = [...snowNames, name];
-        joinedSnowHere = true;
-        snowArrival = { person: snowNames.length, at: elapsed };
-        frameSnowSeats(snowNames.length === 3);
-        if (snowNames.length === 3) {
-          showSnow = true;
-          updateControlsUI();
-        }
+        snowNames[snowNames.length-1] = name;
         updateSnowPeople();
-        updateSnowSeatActionText();
         closeSnowSeatDialog();
+        openShareModal();
       });
 
       function updateSnowSeatActionText() {
         const label = snowNames.length === 3 ? '分享这场雪'
-          : joinedSnowHere ? '邀请一起看雪' : snowNames.length ? '来坐这儿' : '一起看雪';
+          : snowNames.length === 1 ? '邀请第二位' : '邀请第三位';
         snowSeatAction.textContent = label;
-        const canShare = joinedSnowHere || snowNames.length === 3;
-        snowSeatAction.toggleAttribute('data-empty-seat', !canShare && snowNames.length > 0);
-        snowSeatAction.setAttribute('aria-controls', canShare ? 'share-modal' : 'snow-seat-dialog');
+        snowSeatAction.setAttribute('aria-controls', relayComplete ? 'share-modal' : 'snow-seat-dialog');
       }
       updateSnowSeatActionText();
 
@@ -5976,7 +5953,9 @@
             snowScootAt = null;
           }
         }
-        const seated = runAge < 0 ? 2 : snowNames.length;
+        if (snowArrival?.person === 2 && snowArrival.at === null && !introActive) snowArrival.at = elapsed + 0.65;
+        const waitingSecond = snowArrival?.person === 2 && !reduceSnowMotion.matches && (snowArrival.at === null || elapsed < snowArrival.at);
+        const seated = waitingSecond ? 1 : runAge < 0 ? 2 : snowNames.length;
         const scootAge = snowScootAt === null ? -1 : elapsed - snowScootAt;
         const scoot = seated === 3 || (scootAge >= 0 && reduceSnowMotion.matches)
           ? 1 : smoothstepJS(0, 0.46, scootAge);
@@ -6983,7 +6962,6 @@
           const photo = await processUploadedPhotoFile(file);
           if (revision !== polaroidFetchRevision) return;
           replacePolaroid(photo);
-          if (!santaPhotoGift) autoPhotoGiftDropped = false;
           showToast('已设置雪霜照片');
         } catch (_) {
           if (revision === polaroidFetchRevision) showToast('照片没能打开，请换一张');
@@ -7405,8 +7383,9 @@
         unlockAudio();
         leaveSharedPhotoMode();
         replacePolaroid(null);
-        snowNames = [];
-        joinedSnowHere = false;
+        snowNames = ['初雪'];
+        relayComplete = false;
+        joinedSnowHere = true;
         snowScootAt = snowDialogAt = snowArrival = null;
         updateSnowPeople();
         updateSnowSeatActionText();
@@ -8474,7 +8453,7 @@
           setShareCloudNote('这是原宝藏链接，打开后会加载发送者的照片。');
         } else {
           setShareCloudNote(snowNames.length
-            ? (snowNames.length < 3 ? '把链接发给下一位，邀请对方坐到树下。' : '把这场雪分享给朋友。')
+            ? (snowNames.length < 3 ? '把新链接发给下一位，对方拆开礼盒后就会加入。' : '把这场雪分享给朋友。')
             : '祝福语、草书名字与配色已同步到链接与二维码，直接转发朋友圈也可保留。');
           syncBrowserShareUrl();
         }
@@ -8488,7 +8467,7 @@
         shareBackToSnow = false;
       }
 
-      btnShare.addEventListener('click', openShareModal);
+      btnShare.addEventListener('click', shareRelay);
       btnShareClose.addEventListener('click', closeShareModal);
       shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
       shareModal.addEventListener('keydown', (e) => {
