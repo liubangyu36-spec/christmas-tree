@@ -1587,6 +1587,7 @@
       let greetingBurstSparked = false;
       let scattered = false;
       let morphProgress = 0;
+      let galaxyAngle = 0;
       let hasInteracted = false;
       let hasClickedStar = false;
       let hintOpacity = 1;
@@ -2100,6 +2101,7 @@
           attribute vec4 aMeta;
           attribute vec4 aExtra;
 
+          uniform vec2 uGalaxySpin;
           uniform float uTime, uMorph, uRevealH, uFloorReveal, uRotY, uRotX, uAspect, uDpr, uFovScale, uCamDist, uTargetY, uWishProg, uWishAmp, uMaxPt;
           uniform vec2 uPan;
           uniform float uSizeBoost;
@@ -2167,7 +2169,9 @@
             if (uMorph > 0.001) {
               float delay = (groupKind < 1.5) ? (normH * 0.24 + fract(phase) * 0.12) : (0.10 + fract(phase) * 0.18);
               float e = easeInOut(clamp((uMorph - delay) / (1.0 - delay), 0.0, 1.0));
-              vec3 mixed = mix(p, aPosGalaxy, e);
+              vec3 galaxy = aPosGalaxy;
+              galaxy.xz = mat2(uGalaxySpin.x, uGalaxySpin.y, -uGalaxySpin.y, uGalaxySpin.x) * galaxy.xz;
+              vec3 mixed = mix(p, galaxy, e);
               float swirl = sin(e * 3.14159265) * (groupKind < 1.5 ? 2.1 : 1.05) * (fract(phase * 3.1) > 0.5 ? 1.0 : -1.0);
               float cs = cos(swirl), ss = sin(swirl);
               p = vec3(mixed.x * cs - mixed.z * ss, mixed.y, mixed.x * ss + mixed.z * cs);
@@ -2284,6 +2288,7 @@
         glState = {
           prog, maxPtSize,
           uTime: gl.getUniformLocation(prog, 'uTime'),
+          uGalaxySpin: gl.getUniformLocation(prog, 'uGalaxySpin'),
           uMorph: gl.getUniformLocation(prog, 'uMorph'),
           uRevealH: gl.getUniformLocation(prog, 'uRevealH'),
           uFloorReveal: gl.getUniformLocation(prog, 'uFloorReveal'),
@@ -3388,6 +3393,14 @@
             }
           } else {
             rAlpha = introActive ? introFloorReveal : 1.0;
+          }
+          if (morphProgress > 0) {
+            const k = smoothstepJS(0,1,morphProgress);
+            const c = Math.cos(galaxyAngle), s = Math.sin(galaxyAngle);
+            const x = posGalaxy[i3], z = posGalaxy[i3+2];
+            wx += (x*c-z*s-wx)*k;
+            wy += (posGalaxy[i3+1]-wy)*k;
+            wz += (x*s+z*c-wz)*k;
           }
           const proj = projectWorld(wx, wy, wz);
           if (!proj) continue;
@@ -8641,6 +8654,7 @@
         panY += (targetPanY - panY) * Math.min(1, dt * 10.0);
         syncZoomUI();
 
+        if (scattered && !isDragging) galaxyAngle = (galaxyAngle + dt * 0.15) % (2 * Math.PI);
         const targetMorph = scattered ? 1 : 0;
         morphProgress += (targetMorph - morphProgress) * Math.min(1, dt * 2.2);
         if (Math.abs(targetMorph - morphProgress) < 0.0008) morphProgress = targetMorph;
@@ -8665,6 +8679,7 @@
           gl.useProgram(glState.prog);
           gl.uniform1f(glState.uTime, elapsed);
           gl.uniform1f(glState.uMorph, morphProgress);
+          gl.uniform2f(glState.uGalaxySpin, Math.cos(galaxyAngle), Math.sin(galaxyAngle));
           gl.uniform1f(glState.uRevealH, curRevealH);
           gl.uniform1f(glState.uFloorReveal, curFloorReveal);
           gl.uniform1f(glState.uRotY, rotY);
